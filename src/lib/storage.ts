@@ -53,33 +53,291 @@ export function clearDraft(): void {
   }
 }
 
+export const SAFE_SHARE_URL_LIMIT = 18000;
+const INVALID_LINK_MESSAGE =
+  'No pudimos abrir estas 12 campanadas. Revisa que el enlace esté completo.';
+
+export interface DecodedLinkResult {
+  hasDataParam: boolean;
+  gift: GiftData | null;
+  error: string | null;
+}
+
+export interface ShareUrlResult {
+  url: string;
+  warning: string | null;
+  omittedPhotos: boolean;
+  originalLength: number;
+  finalLength: number;
+}
+
+function getCleanBaseUrl(): string {
+  return `${window.location.origin}${window.location.pathname}`;
+}
+
+export function clearGiftUrlParams(): void {
+  try {
+    if (typeof window !== 'undefined' && window.history?.replaceState) {
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+  } catch (err) {
+    console.error('[12 campanadas] No se pudo limpiar la URL:', err);
+  }
+}
+
 export function encodeGiftToHash(gift: GiftData): string {
   const json = JSON.stringify(gift);
   const compressed = LZString.compressToEncodedURIComponent(json);
   return `#data=${compressed}`;
 }
 
-export function decodeGiftFromHash(hashString?: string): GiftData | null {
+function extractRawDataParam(segment: string): { found: boolean; raw: string } {
+  if (!segment) return { found: false, raw: '' };
+  const match = segment.match(/(?:^|[#?&])data=([^&#]*)/);
+  if (!match) return { found: false, raw: '' };
+  return { found: true, raw: match[1] ?? '' };
+}
+
+function tryDecompressPayload(raw: string): string | null {
+  const candidates: string[] = [raw];
+  if (raw.includes(' ')) {
+    candidates.push(raw.replace(/ /g, '+'));
+  }
   try {
-    const hash = hashString ?? window.location.hash;
-    if (!hash || !hash.includes('data=')) return null;
-    const match = hash.match(/data=([^&]+)/);
-    if (!match?.[1]) return null;
-    const decompressed = LZString.decompressFromEncodedURIComponent(match[1]);
-    if (!decompressed) return null;
-    const parsed = JSON.parse(decompressed) as GiftData;
-    if (!parsed || typeof parsed.recipientName !== 'string' || typeof parsed.senderName !== 'string') {
-      return null;
+    const decoded = decodeURIComponent(raw);
+    if (decoded !== raw) {
+      candidates.push(decoded);
+      if (decoded.includes(' ')) {
+        candidates.push(decoded.replace(/ /g, '+'));
+      }
     }
-    return parsed;
   } catch {
-    return null;
+    // Ignore malformed percent-encoding and try remaining candidates
+  }
+
+  for (const candidate of candidates) {
+    try {
+      const result = LZString.decompressFromEncodedURIComponent(candidate);
+      if (result && result.trim().startsWith('{')) {
+        return result;
+      }
+    } catch {
+      // Try next candidate
+    }
+  }
+  return null;
+}
+
+export function parseGiftFromUrl(urlParts?: {
+  hash?: string;
+  search?: string;
+}): DecodedLinkResult {
+  if (typeof window === 'undefined' && !urlParts) {
+    return { hasDataParam: false, gift: null, error: null };
+  }
+
+  const hash = urlParts?.hash ?? window.location.hash ?? '';
+  const search = urlParts?.search ?? window.location.search ?? '';
+
+  const fromHash = extractRawDataParam(hash);
+  const fromSearch = fromHash.found ? { found: false, raw: '' } : extractRawDataParam(search);
+  const selected = fromHash.found ? fromHash : fromSearch;
+
+  if (!selected.found) {
+    return { hasDataParam: false, gift: null, error: null };
+  }
+
+  if (!selected.raw) {
+    console.error('[12 campanadas] El parámetro data= está vacío en la URL.', {
+      source: fromHash.found ? 'hash' : 'search',
+    });
+    return { hasDataParam: true, gift: null, error: INVALID_LINK_MESSAGE };
+  }
+
+  try {
+    const decompressed = tryDecompressPayload(selected.raw);
+    if (!decompressed) {
+      console.error('[12 campanadas] No se pudo descomprimir el payload de la URL.', {
+        source: fromHash.found ? 'hash' : 'search',
+        rawLength: selected.raw.length,
+      });
+      return { hasDataParam: true, gift: null, error: INVALID_LINK_MESSAGE };
+    }
+
+    const parsed = JSON.parse(decompressed) as GiftData;
+    if (
+      !parsed ||
+      typeof parsed !== 'object' ||
+      typeof parsed.recipientName !== 'string' ||
+      typeof parsed.senderName !== 'string'
+    ) {
+      console.error('[12 campanadas] El formato de datos del enlace es inválido.', parsed);
+      return { hasDataParam: true, gift: null, error: INVALID_LINK_MESSAGE };
+    }
+
+    return { hasDataParam: true, gift: parsed, error: null };
+  } catch (err) {
+    console.error('[12 campanadas] Error al parsear el regalo compartido desde la URL:', err);
+    return { hasDataParam: true, gift: null, error: INVALID_LINK_MESSAGE };
   }
 }
 
+export function decodeGiftFromHash(hashString?: string): GiftData | null {
+  return parseGiftFromUrl(hashString !== undefined ? { hash: hashString, search: '' } : undefined)
+    .gift;
+}
+
 export function buildShareUrl(gift: GiftData): string {
-  const base = `${window.location.origin}${window.location.pathname}`;
-  return `${base}${encodeGiftToHash(gift)}`;
+  return `${getCleanBaseUrl()}${encodeGiftToHash(gift)}`;
+}
+
+function recompressDataUrl(dataUrl: string, maxDim: number, quality: number): Promise<string> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onerror = () => resolve(dataUrl);
+    img.onload = () => {
+      try {
+        let { width, height } = img;
+        if (width > height) {
+          if (width > maxDim) {
+            height = Math.max(1, Math.round((height * maxDim) / width));
+            width = maxDim;
+          }
+        } else {
+          if (height > maxDim) {
+            width = Math.max(1, Math.round((width * maxDim) / height));
+            height = maxDim;
+          }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(dataUrl);
+          return;
+        }
+        ctx.fillStyle = '#090B18';
+        ctx.fillRect(0, 0, width, height);
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      } catch {
+        resolve(dataUrl);
+      }
+    };
+    img.src = dataUrl;
+  });
+}
+
+export async function buildSafeShareUrl(gift: GiftData): Promise<ShareUrlResult> {
+  const initialUrl = buildShareUrl(gift);
+  const originalLength = initialUrl.length;
+
+  if (originalLength <= SAFE_SHARE_URL_LIMIT) {
+    return {
+      url: initialUrl,
+      warning: null,
+      omittedPhotos: false,
+      originalLength,
+      finalLength: originalLength,
+    };
+  }
+
+  const hasMainPhoto = Boolean(gift.photoDataUrl);
+  const hasExtraPhoto = Boolean(gift.uva12PhotoDataUrl);
+
+  if (!hasMainPhoto && !hasExtraPhoto) {
+    return {
+      url: initialUrl,
+      warning:
+        'El enlace es bastante largo; si al compartirlo se corta, prueba acortar algún texto.',
+      omittedPhotos: false,
+      originalLength,
+      finalLength: originalLength,
+    };
+  }
+
+  // Try progressive canvas recompression before dropping any photo
+  const passes = [
+    { maxDim: 380, quality: 0.5 },
+    { maxDim: 280, quality: 0.42 },
+    { maxDim: 220, quality: 0.34 },
+  ];
+
+  let bestGift: GiftData = gift;
+  let bestUrl = initialUrl;
+
+  for (const pass of passes) {
+    const candidate: GiftData = {
+      ...gift,
+      photoDataUrl: gift.photoDataUrl
+        ? await recompressDataUrl(gift.photoDataUrl, pass.maxDim, pass.quality)
+        : undefined,
+      uva12PhotoDataUrl: gift.uva12PhotoDataUrl
+        ? await recompressDataUrl(gift.uva12PhotoDataUrl, pass.maxDim, pass.quality)
+        : undefined,
+    };
+    const candidateUrl = buildShareUrl(candidate);
+    if (candidateUrl.length < bestUrl.length) {
+      bestGift = candidate;
+      bestUrl = candidateUrl;
+    }
+    if (candidateUrl.length <= SAFE_SHARE_URL_LIMIT) {
+      return {
+        url: candidateUrl,
+        warning:
+          'Comprimimos un poco más las fotos para que el enlace sea liviano y no se corte al compartirlo.',
+        omittedPhotos: false,
+        originalLength,
+        finalLength: candidateUrl.length,
+      };
+    }
+  }
+
+  // Still too long: omit the extra Campanada 12 photo first
+  if (bestGift.uva12PhotoDataUrl) {
+    const withoutExtra: GiftData = { ...bestGift, uva12PhotoDataUrl: undefined };
+    const withoutExtraUrl = buildShareUrl(withoutExtra);
+    if (withoutExtraUrl.length <= SAFE_SHARE_URL_LIMIT) {
+      return {
+        url: withoutExtraUrl,
+        warning:
+          'Las fotos juntas superaban el tamaño seguro del enlace. Se mantuvo la foto principal y se omitió la foto extra de la campanada 12 para evitar que el link se rompa.',
+        omittedPhotos: true,
+        originalLength,
+        finalLength: withoutExtraUrl.length,
+      };
+    }
+    bestGift = withoutExtra;
+    bestUrl = withoutExtraUrl;
+  }
+
+  // Omit main photo as last resort so the share link stays intact
+  if (bestGift.photoDataUrl) {
+    const withoutPhotos: GiftData = {
+      ...bestGift,
+      photoDataUrl: undefined,
+      uva12PhotoDataUrl: undefined,
+    };
+    const withoutPhotosUrl = buildShareUrl(withoutPhotos);
+    return {
+      url: withoutPhotosUrl,
+      warning:
+        'La foto era demasiado pesada para incluirla dentro del enlace. Generamos el link sin fotos para asegurarnos de que abra completo y sin errores.',
+      omittedPhotos: true,
+      originalLength,
+      finalLength: withoutPhotosUrl.length,
+    };
+  }
+
+  return {
+    url: bestUrl,
+    warning:
+      'El enlace resultó muy largo; revisa que no se corte al enviarlo por mensajería.',
+    omittedPhotos: false,
+    originalLength,
+    finalLength: bestUrl.length,
+  };
 }
 
 export function buildWhatsAppUrl(gift: GiftData, shareUrl: string): string {

@@ -1,7 +1,7 @@
-import { useState, useMemo } from 'react';
-import { Check, Copy, MessageCircle, X, Eye } from 'lucide-react';
+import { useState, useMemo, useEffect } from 'react';
+import { AlertTriangle, Check, Copy, Loader2, MessageCircle, X, Eye } from 'lucide-react';
 import type { GiftData } from '../types';
-import { buildShareUrl, buildWhatsAppUrl } from '../lib/storage';
+import { buildSafeShareUrl, buildShareUrl, buildWhatsAppUrl } from '../lib/storage';
 
 interface ShareModalProps {
   gift: GiftData;
@@ -11,11 +11,37 @@ interface ShareModalProps {
 
 export function ShareModal({ gift, onClose, onPreview }: ShareModalProps) {
   const [copied, setCopied] = useState(false);
+  const [shareUrl, setShareUrl] = useState<string>(() => buildShareUrl(gift));
+  const [warning, setWarning] = useState<string | null>(null);
+  const [preparing, setPreparing] = useState(true);
 
-  const shareUrl = useMemo(() => buildShareUrl(gift), [gift]);
+  useEffect(() => {
+    let active = true;
+    setPreparing(true);
+    buildSafeShareUrl(gift)
+      .then((result) => {
+        if (!active) return;
+        setShareUrl(result.url);
+        setWarning(result.warning);
+      })
+      .catch((err) => {
+        console.error('[12 campanadas] Error preparando el enlace seguro:', err);
+        if (!active) return;
+        setShareUrl(buildShareUrl(gift));
+        setWarning(null);
+      })
+      .finally(() => {
+        if (active) setPreparing(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [gift]);
+
   const whatsappUrl = useMemo(() => buildWhatsAppUrl(gift, shareUrl), [gift, shareUrl]);
 
   const handleCopy = async () => {
+    if (preparing) return;
     try {
       await navigator.clipboard.writeText(shareUrl);
       setCopied(true);
@@ -59,9 +85,26 @@ export function ShareModal({ gift, onClose, onPreview }: ShareModalProps) {
           </button>
         </div>
 
-        <p className="text-sm text-[#F7F0DE]/75 leading-relaxed mb-5">
+        <p className="text-sm text-[#F7F0DE]/75 leading-relaxed mb-4">
           Todo el contenido viaja comprimido dentro del enlace: no necesita cuenta, ni servidor, ni descargar ninguna app.
         </p>
+
+        {preparing && (
+          <div className="flex items-center gap-2 text-xs text-[#F5D98E]/85 bg-[#E8C56D]/10 border border-[#E8C56D]/25 rounded-xl px-3.5 py-2.5 mb-4">
+            <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+            <span>Optimizando el enlace para que abra perfecto…</span>
+          </div>
+        )}
+
+        {!preparing && warning && (
+          <div
+            role="status"
+            className="flex items-start gap-2.5 text-xs text-[#FDE68A] bg-amber-500/12 border border-amber-400/30 rounded-xl px-3.5 py-3 mb-4 leading-relaxed"
+          >
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-300" />
+            <span>{warning}</span>
+          </div>
+        )}
 
         {/* Share URL display */}
         <div className="flex items-center gap-2 bg-[#0B0D1D] border border-white/10 rounded-xl p-2 pl-3 mb-4">
@@ -75,7 +118,8 @@ export function ShareModal({ gift, onClose, onPreview }: ShareModalProps) {
           <button
             type="button"
             onClick={handleCopy}
-            className="px-3.5 py-2 rounded-lg bg-[#E8C56D]/15 text-[#F5D98E] hover:bg-[#E8C56D]/25 text-xs font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+            disabled={preparing}
+            className="px-3.5 py-2 rounded-lg bg-[#E8C56D]/15 text-[#F5D98E] hover:bg-[#E8C56D]/25 disabled:opacity-50 text-xs font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
           >
             {copied ? (
               <>
@@ -93,10 +137,16 @@ export function ShareModal({ gift, onClose, onPreview }: ShareModalProps) {
 
         <div className="flex flex-col gap-2.5">
           <a
-            href={whatsappUrl}
+            href={preparing ? undefined : whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="w-full py-3.5 px-5 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] text-[#082414] font-semibold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            aria-disabled={preparing}
+            onClick={(e) => {
+              if (preparing) e.preventDefault();
+            }}
+            className={`w-full py-3.5 px-5 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] text-[#082414] font-semibold text-sm flex items-center justify-center gap-2 transition-colors ${
+              preparing ? 'opacity-60 pointer-events-none' : 'cursor-pointer'
+            }`}
           >
             <MessageCircle className="w-4 h-4" />
             <span>Enviar por WhatsApp</span>
@@ -105,7 +155,8 @@ export function ShareModal({ gift, onClose, onPreview }: ShareModalProps) {
           <button
             type="button"
             onClick={handleCopy}
-            className="w-full py-3.5 px-5 rounded-xl btn-champagne font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer"
+            disabled={preparing}
+            className="w-full py-3.5 px-5 rounded-xl btn-champagne disabled:opacity-60 font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer"
           >
             {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
             <span>{copied ? 'Enlace copiado al portapapeles' : 'Copiar enlace mágico'}</span>
