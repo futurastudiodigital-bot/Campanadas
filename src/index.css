@@ -1,0 +1,1082 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Cormorant Garamond", Georgia, Cambria, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-hand: "Caveat", cursive;
+  --color-midnight: #090B18;
+  --color-plum: #18122B;
+  --color-champagne: #E8C56D;
+  --color-champagne-light: #F5D98E;
+  --color-grape-violet: #A86BF0;
+  --color-grape-green: #A7D94B;
+  --color-parchment: #F7F0DE;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: #090B18;
+    color: #F7F0DE;
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  a,
+  input,
+  textarea {
+    font-family: inherit;
+  }
+}
+
+.font-serif-editorial {
+  font-family: var(--font-serif);
+}
+
+.font-handwriting {
+  font-family: var(--font-hand);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Soft parchment card aesthetic */
+.parchment-surface {
+  background:
+    radial-gradient(circle at 20% 15%, rgba(255, 255, 255, 0.55), transparent 55%),
+    radial-gradient(circle at 80% 90%, rgba(212, 184, 130, 0.25), transparent 50%),
+    linear-gradient(165deg, #FBF6E8 0%, #F5ECD4 60%, #EDE0C0 100%);
+  color: #2A2118;
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.45),
+    inset 0 0 0 1px rgba(139, 108, 56, 0.22);
+}
+
+/* 3D card flip helpers */
+.perspective-1200 {
+  perspective: 1200px;
+}
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.rotate-y-180 {
+  transform: rotateY(180deg);
+}
+
+@layer components {
+  /* Gold champagne latent breathing button with shimmer sweep */
+  .btn-champagne {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #F8E09B 0%, #E8C56D 52%, #C99D3E 100%);
+    color: #161108;
+    box-shadow: 0 8px 28px rgba(232, 197, 109, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+    transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), filter 180ms ease, box-shadow 180ms ease;
+    animation: latentButtonGlow 3.2s ease-in-out infinite;
+  }
+  .btn-champagne::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -120%;
+    width: 65%;
+    height: 100%;
+    background: linear-gradient(
+      115deg,
+      transparent 0%,
+      rgba(255, 252, 235, 0.55) 50%,
+      transparent 100%
+    );
+    transform: skewX(-22deg);
+    pointer-events: none;
+    animation: buttonShimmerSweep 3.8s ease-in-out infinite;
+  }
+  .btn-champagne:hover:not(:disabled) {
+    filter: brightness(1.07);
+    transform: translateY(-1px) scale(1.012);
+    box-shadow: 0 14px 38px rgba(232, 197, 109, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  }
+  .btn-champagne:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+  .btn-champagne:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+    filter: grayscale(0.28);
+    animation: none;
+  }
+  .btn-champagne:disabled::after {
+    animation: none;
+  }
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes twinkle {
+  0%, 100% {
+    opacity: 0.25;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.18);
+  }
+}
+
+@keyframes grapePulse {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 16px var(--grape-glow, rgba(232, 197, 109, 0.65));
+  }
+  50% {
+    transform: scale(1.18);
+    box-shadow: 0 0 32px var(--grape-glow, rgba(232, 197, 109, 0.95)), 0 0 56px var(--grape-glow, rgba(232, 197, 109, 0.5));
+  }
+}
+
+@keyframes vinylSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes eqBar {
+  0%, 100% {
+    transform: scaleY(0.28);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes lanternRise {
+  0% {
+    opacity: 0;
+    transform: translateY(24px) scale(0.82);
+  }
+  12% {
+    opacity: 1;
+    transform: translateY(0px) scale(1);
+  }
+  100% {
+    opacity: 0.15;
+    transform: translateY(-340px) scale(0.45) rotate(3deg);
+  }
+}
+
+@keyframes emberRise {
+  0% {
+    opacity: 1;
+    transform: translateY(0) translateX(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-160px) translateX(var(--dx, 18px)) scale(0.3);
+  }
+}
+
+@keyframes bubbleRise {
+  0% {
+    transform: translateY(0) scale(0.6);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateY(-68px) scale(1.1);
+    opacity: 0;
+  }
+}
+
+@keyframes stampSlam {
+  0% {
+    opacity: 0;
+    transform: scale(2.1) rotate(-18deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(0.92) rotate(-11deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-12deg);
+  }
+}
+
+@keyframes confettiFall {
+  0% {
+    transform: translateY(-15vh) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(108vh) rotate(720deg);
+    opacity: 0.25;
+  }
+}
+
+@keyframes heartBurst {
+  0% {
+    transform: scale(0.4) translateY(0);
+    opacity: 0;
+  }
+  40% {
+    transform: scale(1.25) translateY(-14px);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.95) translateY(-38px);
+    opacity: 0;
+  }
+}
+
+@keyframes keyPlunge {
+  0% {
+    transform: translateY(0) rotate(0deg);
+    opacity: 1;
+  }
+  70% {
+    transform: translateY(150px) rotate(130deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(175px) rotate(170deg);
+    opacity: 0;
+  }
+}
+
+@keyframes planeArc {
+  0% {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    offset-distance: 100%;
+    opacity: 0.9;
+  }
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes rippleWater {
+  0% {
+    transform: translate(-50%, -50%) scale(0.2);
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(2.8);
+    opacity: 0;
+  }
+}
+
+.animate-float-slow {
+  animation: floatSlow 4.8s ease-in-out infinite;
+}
+.animate-twinkle {
+  animation: twinkle var(--twinkle-dur, 4s) ease-in-out infinite;
+  animation-delay: var(--twinkle-delay, 0s);
+}
+.animate-grape-pulse {
+  animation: grapePulse 2s ease-in-out infinite;
+}
+.animate-vinyl-spin {
+  animation: vinylSpin 14s linear infinite;
+}
+.animate-stamp-slam {
+  animation: stampSlam 420ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.animate-fade-up {
+  animation: fadeUp 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.animate-heart-burst {
+  animation: heartBurst 850ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.animate-lantern-rise {
+  animation: lanternRise 4.2s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+}
+.animate-key-plunge {
+  animation: keyPlunge 1.25s cubic-bezier(0.55, 0.055, 0.675, 0.19) forwards;
+}
+.animate-ripple-water {
+  animation: rippleWater 1.1s ease-out forwards;
+}
+
+@layer components {
+  /* Latent glowing fire & violet action buttons */
+  .btn-latent-fire {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #FF9C47 0%, #E86A28 55%, #C94618 100%);
+    box-shadow: 0 8px 28px rgba(232, 106, 40, 0.38), inset 0 1px 0 rgba(255, 240, 210, 0.55);
+    transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), filter 180ms ease;
+    animation: latentFireGlow 2.4s ease-in-out infinite;
+  }
+  .btn-latent-fire::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -120%;
+    width: 60%;
+    height: 100%;
+    background: linear-gradient(115deg, transparent 0%, rgba(255, 242, 196, 0.48) 50%, transparent 100%);
+    transform: skewX(-22deg);
+    pointer-events: none;
+    animation: buttonShimmerSweep 3.2s ease-in-out infinite;
+  }
+  .btn-latent-fire:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+  .btn-latent-fire:disabled {
+    opacity: 0.72;
+    cursor: default;
+  }
+
+  .btn-latent-violet {
+    position: relative;
+    overflow: hidden;
+    animation: latentVioletGlow 3s ease-in-out infinite;
+    transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .btn-latent-violet:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+}
+
+@keyframes latentButtonGlow {
+  0%, 100% {
+    box-shadow: 0 8px 26px rgba(232, 197, 109, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  }
+  50% {
+    box-shadow: 0 10px 40px rgba(245, 217, 142, 0.58), 0 0 22px rgba(232, 197, 109, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  }
+}
+
+@keyframes latentFireGlow {
+  0%, 100% {
+    box-shadow: 0 8px 24px rgba(232, 106, 40, 0.35);
+  }
+  50% {
+    box-shadow: 0 10px 38px rgba(255, 148, 56, 0.62), 0 0 18px rgba(255, 110, 32, 0.42);
+  }
+}
+
+@keyframes latentVioletGlow {
+  0%, 100% {
+    box-shadow: 0 0 0 rgba(168, 107, 240, 0.15);
+  }
+  50% {
+    box-shadow: 0 0 26px rgba(168, 107, 240, 0.46);
+  }
+}
+
+@keyframes buttonShimmerSweep {
+  0% {
+    left: -120%;
+  }
+  42%, 100% {
+    left: 150%;
+  }
+}
+
+@keyframes latentPulse {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 14px rgba(245, 217, 142, 0.35);
+  }
+  50% {
+    transform: scale(1.08);
+    box-shadow: 0 0 28px rgba(245, 217, 142, 0.72);
+  }
+}
+
+@keyframes sealHeartbeat {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 10px 38px rgba(232, 197, 109, 0.4);
+  }
+  14% {
+    transform: scale(1.07);
+    box-shadow: 0 14px 52px rgba(245, 217, 142, 0.72);
+  }
+  28% {
+    transform: scale(1);
+    box-shadow: 0 10px 38px rgba(232, 197, 109, 0.42);
+  }
+  42% {
+    transform: scale(1.045);
+    box-shadow: 0 12px 46px rgba(245, 217, 142, 0.6);
+  }
+}
+
+/* UVA 1: Word-by-word shimmer rise */
+@keyframes wordRise {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.92);
+    filter: blur(8px);
+  }
+  65% {
+    opacity: 1;
+    filter: blur(0px);
+    text-shadow: 0 0 22px rgba(245, 217, 142, 0.72);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0px);
+    text-shadow: 0 2px 18px rgba(232, 197, 109, 0.24);
+  }
+}
+
+/* UVA 3: Typing indicator dots & cursor */
+@keyframes typingDot {
+  0%, 60%, 100% {
+    transform: translateY(0);
+    opacity: 0.45;
+  }
+  30% {
+    transform: translateY(-5px);
+    opacity: 1;
+  }
+}
+
+@keyframes caretBlink {
+  0%, 49% {
+    opacity: 1;
+  }
+  50%, 100% {
+    opacity: 0;
+  }
+}
+
+/* UVA 5: Photo revealed shimmer sweep */
+@keyframes photoFlash {
+  0% {
+    transform: translateX(-120%);
+    opacity: 0;
+  }
+  35% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateX(120%);
+    opacity: 0;
+  }
+}
+
+/* UVA 6: Radiant golden ink sweep */
+@keyframes inkSweep {
+  0% {
+    opacity: 0;
+    transform: translateX(-16px);
+    clip-path: inset(0 100% 0 0);
+    filter: brightness(1.4);
+  }
+  70% {
+    opacity: 1;
+    clip-path: inset(0 0% 0 0);
+    text-shadow: 0 0 20px rgba(236, 143, 169, 0.55);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+    clip-path: inset(0 0% 0 0);
+    filter: brightness(1);
+    text-shadow: 0 0 10px rgba(245, 217, 142, 0.16);
+  }
+}
+
+/* UVA 9: Flame flicker & rising smoke */
+@keyframes flameFlicker {
+  0%, 100% {
+    transform: scaleX(1) scaleY(1) rotate(-1.5deg);
+    opacity: 0.94;
+  }
+  25% {
+    transform: scaleX(0.92) scaleY(1.1) rotate(2deg);
+    opacity: 1;
+  }
+  50% {
+    transform: scaleX(1.06) scaleY(0.93) rotate(-2.5deg);
+    opacity: 0.88;
+  }
+  75% {
+    transform: scaleX(0.95) scaleY(1.08) rotate(1.5deg);
+    opacity: 1;
+  }
+}
+
+@keyframes flameFlickerFast {
+  0%, 100% {
+    transform: scaleX(1.05) scaleY(0.92) rotate(2deg);
+  }
+  50% {
+    transform: scaleX(0.9) scaleY(1.14) rotate(-2.5deg);
+  }
+}
+
+@keyframes smokeRise {
+  0% {
+    transform: translateY(0) scale(0.6);
+    opacity: 0.5;
+  }
+  100% {
+    transform: translateY(-130px) scale(2.1);
+    opacity: 0;
+  }
+}
+
+/* UVA 10: Oracle flip + mist-to-sharp text */
+@keyframes oracleFlipIn {
+  0% {
+    opacity: 0;
+    transform: perspective(1100px) rotateY(-95deg) scale(0.9);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1100px) rotateY(0deg) scale(1);
+  }
+}
+
+@keyframes oracleReveal {
+  0% {
+    opacity: 0;
+    filter: blur(10px);
+    transform: scale(1.18);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0px);
+    transform: scale(1);
+  }
+}
+
+/* UVA 12: Grand golden cascade */
+@keyframes finaleGlow {
+  0% {
+    opacity: 0;
+    transform: translateY(22px) scale(0.86);
+    filter: blur(6px);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(-3px) scale(1.03);
+    filter: blur(0px);
+    text-shadow: 0 0 28px rgba(245, 217, 142, 0.85), 0 0 12px rgba(168, 107, 240, 0.55);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0px);
+    text-shadow: 0 2px 18px rgba(245, 217, 142, 0.32);
+  }
+}
+
+/* Ambient rising bokeh drift */
+@keyframes bokehDrift {
+  0%, 100% {
+    transform: translateY(0) translateX(0) scale(1);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translateY(-65px) translateX(18px) scale(1.22);
+    opacity: 0.85;
+  }
+}
+
+/* Interactive card floating breath & stagger pop */
+@keyframes cardFloatGentle {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes staggerPopIn {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.94);
+    filter: blur(4px);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.015);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+/* Glowing reactive border pulse */
+@keyframes borderGlowCycle {
+  0%, 100% {
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(232, 197, 109, 0.25);
+  }
+  50% {
+    box-shadow: 0 22px 54px rgba(0, 0, 0, 0.52), 0 0 26px rgba(232, 197, 109, 0.28), 0 0 0 1px rgba(245, 217, 142, 0.58);
+  }
+}
+
+/* Uva 8 floating musical notes */
+@keyframes noteFloatUp {
+  0% {
+    opacity: 0;
+    transform: translateY(0) translateX(0) scale(0.75) rotate(-10deg);
+  }
+  20% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-90px) translateX(var(--nx, 18px)) scale(1.15) rotate(16deg);
+  }
+}
+
+/* Uva 9: Padlock snap-onto-bridge bounce */
+@keyframes lockSnapBridge {
+  0% {
+    opacity: 0;
+    transform: translateY(-78px) scale(1.22) rotate(-8deg);
+  }
+  58% {
+    opacity: 1;
+    transform: translateY(8px) scale(0.96) rotate(3deg);
+  }
+  78% {
+    transform: translateY(-4px) scale(1.03) rotate(-1deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(0deg);
+  }
+}
+
+/* Uva 9: Golden key flying HIGH in a parabolic arc through the air into the river */
+@keyframes keyFlyAir {
+  0% {
+    transform: translate(0px, 0px) rotate(0deg) scale(1);
+    opacity: 1;
+  }
+  22% {
+    transform: translate(42px, -95px) rotate(-110deg) scale(1.18);
+    opacity: 1;
+  }
+  48% {
+    transform: translate(96px, -128px) rotate(-250deg) scale(1.05);
+    opacity: 1;
+  }
+  75% {
+    transform: translate(118px, -18px) rotate(-410deg) scale(0.76);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate(102px, 118px) rotate(-540deg) scale(0.32);
+    opacity: 0;
+  }
+}
+
+/* Shimmering oracle card idle sway */
+@keyframes oracleCardSway {
+  0%, 100% {
+    transform: translateY(0) rotate(var(--base-rot, 0deg));
+  }
+  50% {
+    transform: translateY(-8px) rotate(calc(var(--base-rot, 0deg) + 1.5deg));
+  }
+}
+
+@keyframes sparkTapPop {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.4);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--sx, 24px)), calc(-50% + var(--sy, -36px))) scale(1.1);
+  }
+}
+
+.animate-word-rise {
+  opacity: 0;
+  animation: wordRise 700ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.animate-typing-dot {
+  animation: typingDot 1s ease-in-out infinite;
+}
+.animate-caret-blink {
+  animation: caretBlink 0.72s step-end infinite;
+}
+.animate-photo-flash {
+  animation: photoFlash 1.1s ease-out forwards;
+}
+.animate-ink-sweep {
+  opacity: 0;
+  animation: inkSweep 850ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.animate-flame-flicker {
+  animation: flameFlicker 0.55s ease-in-out infinite;
+}
+.animate-flame-flicker-fast {
+  animation: flameFlickerFast 0.34s ease-in-out infinite;
+}
+.animate-smoke-rise {
+  animation: smokeRise 2.2s ease-out infinite;
+}
+.animate-oracle-flip {
+  animation: oracleFlipIn 680ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.animate-oracle-reveal {
+  opacity: 0;
+  animation: oracleReveal 760ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.animate-finale-glow {
+  opacity: 0;
+  animation: finaleGlow 820ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.animate-latent-pulse {
+  animation: latentPulse 2.4s ease-in-out infinite;
+}
+.animate-seal-heartbeat {
+  animation: sealHeartbeat 2.6s ease-in-out infinite;
+}
+.animate-bokeh-drift {
+  animation: bokehDrift 12s ease-in-out infinite;
+}
+.animate-card-float {
+  animation: cardFloatGentle 4.2s ease-in-out infinite;
+}
+.animate-stagger-pop {
+  opacity: 0;
+  animation: staggerPopIn 560ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.animate-border-glow {
+  animation: borderGlowCycle 3.4s ease-in-out infinite;
+}
+.animate-note-float {
+  animation: noteFloatUp 2.8s ease-out infinite;
+}
+.animate-lock-snap {
+  animation: lockSnapBridge 680ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.animate-key-fly-air {
+  animation: keyFlyAir 1.75s cubic-bezier(0.28, 0.12, 0.48, 1) forwards;
+}
+.animate-oracle-sway {
+  animation: oracleCardSway 3.6s ease-in-out infinite;
+}
+
+/* Expressive card ENTRANCE animations */
+@keyframes cardEnterUnfold {
+  0% {
+    opacity: 0;
+    transform: perspective(1200px) rotateX(-24deg) translateY(34px) scale(0.88);
+    filter: blur(8px);
+  }
+  60% {
+    opacity: 1;
+    transform: perspective(1200px) rotateX(4deg) translateY(-6px) scale(1.025);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1200px) rotateX(0deg) translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes cardEnterSwirl {
+  0% {
+    opacity: 0;
+    transform: perspective(1100px) translateX(46px) translateY(22px) rotate(6deg) scale(0.86);
+    filter: blur(7px);
+  }
+  62% {
+    opacity: 1;
+    transform: perspective(1100px) translateX(-6px) translateY(-4px) rotate(-1.6deg) scale(1.03);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1100px) translateX(0) translateY(0) rotate(0deg) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes cardEnterBloom {
+  0% {
+    opacity: 0;
+    transform: scale(0.76) translateY(26px);
+    filter: blur(10px) brightness(1.35);
+  }
+  58% {
+    opacity: 1;
+    transform: scale(1.04) translateY(-5px);
+    filter: blur(0) brightness(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    filter: blur(0) brightness(1);
+  }
+}
+
+@keyframes cardEnterSlideR {
+  0% {
+    opacity: 0;
+    transform: perspective(1200px) translateX(68px) rotateY(-18deg) scale(0.92);
+    filter: blur(6px);
+  }
+  68% {
+    opacity: 1;
+    transform: perspective(1200px) translateX(-6px) rotateY(3deg) scale(1.015);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1200px) translateX(0) rotateY(0deg) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes cardEnterWelcome {
+  0% {
+    opacity: 0;
+    transform: scale(0.72) rotate(-7deg) translateY(28px);
+    filter: blur(12px) brightness(1.3);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.05) rotate(1.5deg) translateY(-8px);
+    filter: blur(0) brightness(1.06);
+  }
+  80% {
+    transform: scale(0.985) rotate(-0.5deg) translateY(2px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg) translateY(0);
+    filter: blur(0) brightness(1);
+  }
+}
+
+@keyframes cardEnterFinale {
+  0% {
+    opacity: 0;
+    transform: scale(0.68) translateY(48px);
+    filter: blur(10px) brightness(1.45);
+  }
+  52% {
+    opacity: 1;
+    transform: scale(1.06) translateY(-10px);
+    filter: blur(0) brightness(1.1);
+  }
+  78% {
+    transform: scale(0.98) translateY(3px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    filter: blur(0) brightness(1);
+  }
+}
+
+/* Expressive card EXIT animations */
+@keyframes cardExitLeft {
+  0% {
+    opacity: 1;
+    transform: perspective(1100px) translateX(0) rotateY(0deg) rotate(0deg) scale(1);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 0;
+    transform: perspective(1100px) translateX(-76px) rotateY(16deg) rotate(-5deg) scale(0.86);
+    filter: blur(8px);
+  }
+}
+
+@keyframes cardExitUp {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0) brightness(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-64px) scale(0.88);
+    filter: blur(8px) brightness(1.25);
+  }
+}
+
+@keyframes cardExitZoom {
+  0% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+    filter: blur(0) brightness(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.18) rotate(3deg);
+    filter: blur(12px) brightness(1.45);
+  }
+}
+
+/* Dynamic chat bubble pop-slide */
+@keyframes chatBubbleInLeft {
+  0% {
+    opacity: 0;
+    transform: translateX(-26px) translateY(12px) scale(0.92);
+    filter: blur(4px);
+  }
+  65% {
+    opacity: 1;
+    transform: translateX(3px) translateY(-2px) scale(1.015);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes chatBubbleInRight {
+  0% {
+    opacity: 0;
+    transform: translateX(28px) translateY(14px) scale(0.9);
+    filter: blur(4px);
+  }
+  65% {
+    opacity: 1;
+    transform: translateX(-3px) translateY(-2px) scale(1.02);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+.animate-card-enter-unfold {
+  animation: cardEnterUnfold 740ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.animate-card-enter-swirl {
+  animation: cardEnterSwirl 720ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.animate-card-enter-bloom {
+  animation: cardEnterBloom 620ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.animate-card-enter-slide-r {
+  animation: cardEnterSlideR 680ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.animate-card-enter-welcome {
+  animation: cardEnterWelcome 920ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.animate-card-enter-finale {
+  animation: cardEnterFinale 860ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.animate-card-exit-left {
+  animation: cardExitLeft 340ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  pointer-events: none;
+}
+.animate-card-exit-up {
+  animation: cardExitUp 340ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  pointer-events: none;
+}
+.animate-card-exit-zoom {
+  animation: cardExitZoom 360ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  pointer-events: none;
+}
+.animate-chat-in-left {
+  animation: chatBubbleInLeft 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.animate-chat-in-right {
+  animation: chatBubbleInRight 500ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-slow,
+  .animate-twinkle,
+  .animate-grape-pulse,
+  .animate-vinyl-spin,
+  .animate-stamp-slam,
+  .animate-fade-up,
+  .animate-lantern-rise,
+  .animate-latent-pulse,
+  .animate-seal-heartbeat,
+  .animate-bokeh-drift,
+  .animate-flame-flicker,
+  .animate-flame-flicker-fast,
+  .animate-card-float,
+  .animate-border-glow,
+  .animate-note-float,
+  .animate-oracle-sway,
+  .animate-card-enter-unfold,
+  .animate-card-enter-swirl,
+  .animate-card-enter-bloom,
+  .animate-card-enter-slide-r,
+  .animate-card-enter-welcome,
+  .animate-card-enter-finale,
+  .animate-card-exit-left,
+  .animate-card-exit-up,
+  .animate-card-exit-zoom,
+  .animate-chat-in-left,
+  .animate-chat-in-right,
+  .btn-champagne,
+  .btn-champagne::after,
+  .btn-latent-fire,
+  .btn-latent-fire::after,
+  .btn-latent-violet {
+    animation: none !important;
+  }
+  .animate-word-rise,
+  .animate-ink-sweep,
+  .animate-oracle-reveal,
+  .animate-finale-glow,
+  .animate-stagger-pop {
+    opacity: 1 !important;
+    filter: none !important;
+    animation: none !important;
+  }
+}

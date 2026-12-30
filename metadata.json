@@ -1,0 +1,6 @@
+{
+  "name": "12 campanadas by flor",
+  "description": "Regala deseos y una hermosa experiencia interactiva de Año Nuevo con 12 cartas, rituales mágicos y cápsula del tiempo en PDF.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
