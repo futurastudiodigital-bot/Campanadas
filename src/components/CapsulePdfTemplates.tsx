@@ -483,7 +483,7 @@ export function CapsulePdfTemplates({ gift, memory }: CapsulePdfTemplatesProps) 
           ))}
         </div>
 
-        {(gift.uva12PhotoDataUrl || memory.uva12PhotoDataUrl) && (
+        {(gift.uva12PhotoDataUrl || memory.uva12PhotoDataUrl || memory.toastPhotoDataUrl) && (
           <div
             style={{
               marginTop: '24px',
@@ -495,27 +495,64 @@ export function CapsulePdfTemplates({ gift, memory }: CapsulePdfTemplatesProps) 
               paddingTop: '18px',
             }}
           >
-            <div
-              style={{
-                backgroundColor: '#FFFFFF',
-                padding: '8px 8px 18px 8px',
-                borderRadius: '6px',
-                boxShadow: '0 6px 18px rgba(18, 24, 51, 0.14)',
-                border: '1px solid rgba(184, 147, 58, 0.25)',
-                transform: 'rotate(-1.5deg)',
-              }}
-            >
-              <img
-                src={gift.uva12PhotoDataUrl || memory.uva12PhotoDataUrl}
-                alt="Foto extra de la campanada 12"
-                style={{ width: '165px', height: '124px', objectFit: 'cover', display: 'block', borderRadius: '3px' }}
-              />
-            </div>
-            <div style={{ maxWidth: '300px' }}>
+            {(gift.uva12PhotoDataUrl || memory.uva12PhotoDataUrl) && (
+              <div
+                style={{
+                  backgroundColor: '#FFFFFF',
+                  padding: '8px 8px 18px 8px',
+                  borderRadius: '6px',
+                  boxShadow: '0 6px 18px rgba(18, 24, 51, 0.14)',
+                  border: '1px solid rgba(184, 147, 58, 0.25)',
+                  transform: 'rotate(-1.5deg)',
+                }}
+              >
+                <img
+                  src={gift.uva12PhotoDataUrl || memory.uva12PhotoDataUrl}
+                  alt="Foto extra de la campanada 12"
+                  style={{ width: '150px', height: '112px', objectFit: 'cover', display: 'block', borderRadius: '3px' }}
+                />
+              </div>
+            )}
+            {memory.toastPhotoDataUrl && (
+              <div
+                style={{
+                  backgroundColor: '#FFFFFF',
+                  padding: '8px 8px 18px 8px',
+                  borderRadius: '6px',
+                  boxShadow: '0 6px 18px rgba(18, 24, 51, 0.14)',
+                  border: '1px solid rgba(184, 147, 58, 0.25)',
+                  transform: 'rotate(1.6deg)',
+                }}
+              >
+                <img
+                  src={memory.toastPhotoDataUrl}
+                  alt="Última foto antes del brindis"
+                  style={{ width: '150px', height: '112px', objectFit: 'cover', display: 'block', borderRadius: '3px' }}
+                />
+                {memory.toastPhotoCaption && (
+                  <p
+                    style={{
+                      fontFamily: '"Caveat", cursive',
+                      fontSize: '13px',
+                      color: '#332718',
+                      textAlign: 'center',
+                      marginTop: '4px',
+                      maxWidth: '150px',
+                      overflow: 'hidden',
+                      whiteSpace: 'nowrap',
+                      textOverflow: 'ellipsis',
+                    }}
+                  >
+                    {memory.toastPhotoCaption}
+                  </p>
+                )}
+              </div>
+            )}
+            <div style={{ maxWidth: memory.toastPhotoDataUrl && (gift.uva12PhotoDataUrl || memory.uva12PhotoDataUrl) ? '220px' : '300px' }}>
               <p style={{ fontFamily: '"Plus Jakarta Sans", sans-serif', fontSize: '9px', letterSpacing: '0.24em', color: '#B8933A', fontWeight: 600, marginBottom: '6px' }}>
-                FOTO EXTRA · CAMPANADA 12
+                {memory.toastPhotoDataUrl ? 'RECUERDO ANTES DEL BRINDIS' : 'FOTO EXTRA · CAMPANADA 12'}
               </p>
-              <p style={{ fontSize: '19px', fontStyle: 'italic', color: '#121833', lineHeight: 1.4 }}>
+              <p style={{ fontSize: '17px', fontStyle: 'italic', color: '#121833', lineHeight: 1.4 }}>
                 Guardada a las 00:00 para comenzar nuestro 2027.
               </p>
             </div>

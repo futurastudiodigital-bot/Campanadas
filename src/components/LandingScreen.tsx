@@ -19,11 +19,7 @@ export function LandingScreen({
   onResumeDraft,
   onViewExample,
 }: LandingScreenProps) {
-  const music = useBgMusic(
-    draft?.gift.bgMusicId ?? 'musicbox',
-    draft?.gift.bgMusicSpotifyUrl,
-    draft?.gift.bgMusicSpotifyTrackId
-  );
+  const music = useBgMusic(draft?.gift.bgMusicId ?? 'christmas');
 
   return (
     <div className="relative min-h-dvh flex flex-col items-center justify-between px-6 py-8 sm:py-10 overflow-hidden">
@@ -41,11 +37,7 @@ export function LandingScreen({
           selectedTrack={music.selectedTrack}
           isPlaying={music.isPlaying}
           volume={music.volume}
-          spotifyUrl={music.spotifyUrl}
-          spotifyTrackId={music.spotifyTrackId}
           onSelectTrack={(id) => music.selectTrack(id, true)}
-          onSpotifyUrlChange={(url) => music.setSpotifyLink(url)}
-          onTogglePlay={music.togglePlay}
           onChangeVolume={music.setVolume}
         />
       </header>

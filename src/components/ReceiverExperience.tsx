@@ -8,6 +8,7 @@ import {
   Home,
   Loader2,
   Mail,
+  Pencil,
   Plane,
   RotateCcw,
   Sparkles,
@@ -15,7 +16,7 @@ import {
 import type { ConstellationData, GiftData, ReceiverMemory } from '../types';
 import { UVAS_META } from '../lib/steps';
 import { sound } from '../lib/audio';
-import { bgMusic } from '../lib/backgroundMusic';
+import { bgMusic, normalizeBgMusicId } from '../lib/backgroundMusic';
 import { useBgMusic } from '../lib/useBgMusic';
 import { downloadTimeCapsulePdf } from '../lib/pdfGenerator';
 import { AmbientSky } from './AmbientSky';
@@ -40,6 +41,8 @@ import {
   SignaturePromiseCard,
 } from './ReceiverInteractiveWidgets';
 import { CapsulePdfTemplates } from './CapsulePdfTemplates';
+import { PreviewEditModal, type PreviewSectionId } from './PreviewEditModal';
+import { FinalPhotoMemoryScene } from './FinalPhotoMemoryScene';
 
 type Stage =
   | { type: 'welcome' }
@@ -47,15 +50,19 @@ type Stage =
   | { type: 'uva'; num: number }
   | { type: 'bonus-constellation' }
   | { type: 'bonus-padlock' }
+  | { type: 'bonus-photo' }
   | { type: 'toast' }
   | { type: 'closing' };
 
 interface ReceiverExperienceProps {
   gift: GiftData;
   isPreview?: boolean;
+  isSample?: boolean;
   onHome: () => void;
   onOpenShare?: () => void;
   onCreateOwn: () => void;
+  onUpdateGift?: (updated: GiftData) => void;
+  onEditInCreator?: (stepIndex: number) => void;
 }
 
 const INITIAL_MEMORY: ReceiverMemory = {
@@ -75,19 +82,18 @@ const INITIAL_MEMORY: ReceiverMemory = {
 export function ReceiverExperience({
   gift,
   isPreview = false,
+  isSample = false,
   onHome,
   onOpenShare,
   onCreateOwn,
+  onUpdateGift,
+  onEditInCreator,
 }: ReceiverExperienceProps) {
   const [stage, setStage] = useState<Stage>({ type: 'welcome' });
   const [exitStyle, setExitStyle] = useState<'none' | 'left' | 'up' | 'zoom'>('none');
   const exitingRef = useRef(false);
   const [muted, setMuted] = useState(sound.isMuted());
-  const music = useBgMusic(
-    gift.bgMusicId ?? 'musicbox',
-    gift.bgMusicSpotifyUrl,
-    gift.bgMusicSpotifyTrackId
-  );
+  const music = useBgMusic(gift.bgMusicId ?? 'christmas');
   const [memory, setMemory] = useState<ReceiverMemory>(INITIAL_MEMORY);
   const [lanternDraft, setLanternDraft] = useState('');
   const [lanternLit, setLanternLit] = useState(false);
@@ -100,6 +106,54 @@ export function ReceiverExperience({
   const [pdfLoading, setPdfLoading] = useState(false);
   const [pdfDone, setPdfDone] = useState(false);
   const [pdfError, setPdfError] = useState('');
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [editToast, setEditToast] = useState<string | null>(null);
+
+  const canEdit = Boolean(isPreview && onUpdateGift);
+
+  const getCurrentEditSection = (): PreviewSectionId => {
+    if (stage.type === 'welcome') return 'names';
+    if (stage.type === 'chime' || stage.type === 'uva') {
+      if (stage.type === 'uva' && stage.num === 9 && uva9Phase === 'lock') {
+        return 'lock';
+      }
+      return `uva-${stage.num}` as PreviewSectionId;
+    }
+    if (stage.type === 'bonus-padlock') return 'lock';
+    if (stage.type === 'toast') return 'toast';
+    if (stage.type === 'bonus-constellation') return 'uva-7';
+    return 'uva-12';
+  };
+
+  const handleSaveFromPreview = (updated: GiftData, targetSection: PreviewSectionId) => {
+    onUpdateGift?.(updated);
+
+    if (updated.bgMusicId && updated.bgMusicId !== gift.bgMusicId) {
+      bgMusic.selectTrack(normalizeBgMusicId(updated.bgMusicId), true);
+    }
+
+    const currentSection = getCurrentEditSection();
+    if (targetSection !== currentSection && targetSection !== 'music') {
+      if (targetSection === 'names') {
+        transitionToStage({ type: 'welcome' }, 'zoom');
+      } else if (targetSection === 'lock') {
+        setUva9Phase('lock');
+        transitionToStage({ type: 'uva', num: 9 }, 'up');
+      } else if (targetSection === 'toast') {
+        transitionToStage({ type: 'toast' }, 'zoom');
+      } else if (targetSection.startsWith('uva-')) {
+        const n = Number(targetSection.replace('uva-', ''));
+        if (n >= 1 && n <= 12) {
+          if (n === 9) setUva9Phase('burn');
+          transitionToStage({ type: 'uva', num: n }, 'left');
+        }
+      }
+    }
+
+    setEditModalOpen(false);
+    setEditToast('Cambios guardados en la muestra ✓');
+    window.setTimeout(() => setEditToast(null), 2400);
+  };
 
   const triggerBurst = () => setFireworkBurst((b) => b + 1);
 
@@ -124,7 +178,7 @@ export function ReceiverExperience({
   const getEnterClass = (): string => {
     if (stage.type === 'welcome') return 'animate-card-enter-welcome';
     if (stage.type === 'chime') return 'animate-card-enter-bloom';
-    if (stage.type === 'toast' || stage.type === 'closing') return 'animate-card-enter-finale';
+    if (stage.type === 'bonus-photo' || stage.type === 'toast' || stage.type === 'closing') return 'animate-card-enter-finale';
     if (stage.type === 'bonus-constellation' || stage.type === 'bonus-padlock') {
       return 'animate-card-enter-unfold';
     }
@@ -157,13 +211,13 @@ export function ReceiverExperience({
       ? 7
       : stage.type === 'bonus-padlock'
       ? 10
-      : stage.type === 'toast' || stage.type === 'closing'
+      : stage.type === 'bonus-photo' || stage.type === 'toast' || stage.type === 'closing'
       ? 12
       : 0;
 
   const currentHue = useMemo(() => {
     if (stage.type === 'welcome') return 'midnight';
-    if (stage.type === 'toast' || stage.type === 'closing') return 'gold';
+    if (stage.type === 'bonus-photo' || stage.type === 'toast' || stage.type === 'closing') return 'gold';
     if (stage.type === 'bonus-constellation' || stage.type === 'bonus-padlock') return 'indigo';
     return UVAS_META[Math.max(0, Math.min(11, activeNum - 1))]?.accentHue ?? 'violet';
   }, [stage.type, activeNum]);
@@ -198,7 +252,7 @@ export function ReceiverExperience({
     if (num === 7) {
       transitionToStage({ type: 'bonus-constellation' }, 'up');
     } else if (num === 12) {
-      transitionToStage({ type: 'toast' }, 'zoom');
+      transitionToStage({ type: 'bonus-photo' }, 'zoom');
     } else {
       goToChime(num + 1, num % 2 === 0 ? 'up' : 'left');
     }
@@ -240,6 +294,7 @@ export function ReceiverExperience({
   const fireworksActive =
     stage.type === 'welcome' ||
     stage.type === 'closing' ||
+    stage.type === 'bonus-photo' ||
     stage.type === 'toast' ||
     (stage.type === 'uva' && stage.num === 12);
   const fireworksIntensity =
@@ -292,18 +347,17 @@ export function ReceiverExperience({
           )}
         </div>
 
-        {/* 12-dot discreet progress */}
+        {/* 12-dot discreet progress (clickable in preview to jump to any campanada) */}
         {stage.type !== 'welcome' && (
-          <div className="flex items-center gap-1 sm:gap-1.5 min-w-0" aria-label={`Campanada ${activeNum} de 12`}>
+          <div className="flex items-center gap-0.5 sm:gap-1 min-w-0" aria-label={`Campanada ${activeNum} de 12`}>
             {Array.from({ length: 12 }, (_, i) => {
               const n = i + 1;
               const isPast = n < activeNum || stage.type === 'closing';
               const isCurrent = n === activeNum && stage.type !== 'closing';
               const dotHex = n % 2 === 1 ? '#A86BF0' : '#A7D94B';
-              return (
+              const dot = (
                 <span
-                  key={n}
-                  className="rounded-full transition-all duration-300 shrink-0"
+                  className="block rounded-full transition-all duration-300 shrink-0"
                   style={{
                     width: isCurrent ? '8px' : '5px',
                     height: isCurrent ? '8px' : '5px',
@@ -311,6 +365,26 @@ export function ReceiverExperience({
                     boxShadow: isCurrent ? `0 0 10px ${dotHex}` : 'none',
                   }}
                 />
+              );
+              return canEdit ? (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => {
+                    sound.playGrapeTap();
+                    if (n === 9) setUva9Phase('burn');
+                    transitionToStage({ type: 'uva', num: n }, n > activeNum ? 'left' : 'up');
+                  }}
+                  title={`Ir a la campanada ${n}`}
+                  aria-label={`Ir a la campanada ${n}`}
+                  className="p-1 flex items-center justify-center rounded-full hover:bg-white/10 cursor-pointer shrink-0"
+                >
+                  {dot}
+                </button>
+              ) : (
+                <span key={n} className="p-0.5 flex items-center justify-center shrink-0">
+                  {dot}
+                </span>
               );
             })}
           </div>
@@ -337,17 +411,43 @@ export function ReceiverExperience({
         isPlaying={music.isPlaying}
         volume={music.volume}
         sfxMuted={muted}
-        spotifyUrl={music.spotifyUrl}
-        spotifyTrackId={music.spotifyTrackId}
         onSelectTrack={(id) => music.selectTrack(id, true)}
-        onSpotifyUrlChange={(url) => music.setSpotifyLink(url)}
-        onTogglePlay={music.togglePlay}
         onChangeVolume={music.setVolume}
         onToggleSfx={handleToggleSound}
       />
 
+      {/* Floating "Editar" pill button (preview mode only, bottom-left opposite MusicControl) */}
+      {canEdit && (
+        <button
+          type="button"
+          onClick={() => {
+            sound.playGrapeTap();
+            setEditModalOpen(true);
+          }}
+          className="fixed bottom-5 left-4 z-40 h-11 px-4 rounded-full bg-[#16142C]/90 hover:bg-[#1E1A3B] border border-[#E8C56D]/40 backdrop-blur-md text-[#F5D98E] text-xs font-medium flex items-center gap-1.5 shadow-[0_12px_30px_rgba(0,0,0,0.5)] cursor-pointer transition-colors"
+          aria-label="Editar esta sección"
+        >
+          <Pencil className="w-3.5 h-3.5" />
+          <span>Editar</span>
+        </button>
+      )}
+
+      {/* Quick confirmation toast after saving an edit from preview */}
+      {editToast && (
+        <div
+          role="status"
+          className="fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-[#191532]/95 border border-[#A7D94B]/50 text-[#DCFCE7] text-xs font-medium shadow-xl whitespace-nowrap animate-fade-up"
+        >
+          {editToast}
+        </div>
+      )}
+
       {/* Main stage viewport */}
-      <main className="relative z-20 flex-1 w-full max-w-xl mx-auto px-5 py-6 flex flex-col items-center justify-center perspective-1200">
+      <main
+        className={`relative z-20 flex-1 w-full max-w-xl mx-auto px-5 py-6 flex flex-col items-center justify-center perspective-1200 ${
+          canEdit ? 'pb-24' : 'pb-20'
+        }`}
+      >
         <div key={stageKey} className={`w-full flex flex-col items-center ${stageMotionClass}`}>
         {/* ==================== WELCOME SCREEN ==================== */}
         {stage.type === 'welcome' && (
@@ -375,7 +475,7 @@ export function ReceiverExperience({
               type="button"
               onClick={() => {
                 sound.playWaxSealBreak();
-                bgMusic.autoStartIfAllowed(gift.bgMusicId ?? 'musicbox');
+                bgMusic.autoStartIfAllowed(gift.bgMusicId ?? 'christmas');
                 triggerBurst();
                 goToChime(1, 'zoom');
               }}
@@ -398,16 +498,6 @@ export function ReceiverExperience({
                 Toca el sello para empezar
               </span>
             </button>
-
-            {music.selectedTrack === 'spotify' && music.spotifyTrackId && (
-              <button
-                type="button"
-                onClick={() => bgMusic.setSpotifyPanelOpen(true)}
-                className="mt-5 px-4 py-2 rounded-full bg-[#1ED760]/14 hover:bg-[#1ED760]/24 border border-[#1ED760]/45 text-[11px] font-medium text-[#1ED760] cursor-pointer transition-colors"
-              >
-                ♪ Activar la canción de Spotify elegida
-              </button>
-            )}
           </div>
         )}
 
@@ -1232,6 +1322,24 @@ export function ReceiverExperience({
           </div>
         )}
 
+        {/* ==================== BONUS PHOTO BEFORE TOAST ==================== */}
+        {stage.type === 'bonus-photo' && (
+          <FinalPhotoMemoryScene
+            recipientName={gift.recipientName}
+            senderName={gift.senderName}
+            photoDataUrl={memory.toastPhotoDataUrl}
+            caption={memory.toastPhotoCaption ?? ''}
+            onChangePhoto={(dataUrl) =>
+              setMemory((prev) => ({ ...prev, toastPhotoDataUrl: dataUrl }))
+            }
+            onChangeCaption={(caption) =>
+              setMemory((prev) => ({ ...prev, toastPhotoCaption: caption }))
+            }
+            onBurst={triggerBurst}
+            onContinue={() => transitionToStage({ type: 'toast' }, 'zoom')}
+          />
+        )}
+
         {/* ==================== FINAL TOAST ==================== */}
         {stage.type === 'toast' && (
           <ChampagneToastScene
@@ -1335,6 +1443,25 @@ export function ReceiverExperience({
 
       {/* Hidden high-res PDF pages ready for capture */}
       <CapsulePdfTemplates gift={gift} memory={memory} />
+
+      {/* Section editor modal (preview mode only) */}
+      {canEdit && editModalOpen && (
+        <PreviewEditModal
+          gift={gift}
+          initialSection={getCurrentEditSection()}
+          isSample={isSample}
+          onClose={() => setEditModalOpen(false)}
+          onSave={handleSaveFromPreview}
+          onOpenCreatorChat={
+            onEditInCreator
+              ? (stepIndex) => {
+                  setEditModalOpen(false);
+                  onEditInCreator(stepIndex);
+                }
+              : undefined
+          }
+        />
+      )}
     </div>
   );
 }

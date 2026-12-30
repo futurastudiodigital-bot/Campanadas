@@ -1,24 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { BgMusicId } from '../types';
-import { bgMusic } from './backgroundMusic';
-import { extractSpotifyTrackId } from './storage';
+import { bgMusic, normalizeBgMusicId } from './backgroundMusic';
 
-export function useBgMusic(
-  initialTrack?: BgMusicId,
-  initialSpotifyUrl?: string,
-  initialSpotifyTrackId?: string
-) {
-  const [selectedTrack, setSelectedTrack] = useState<BgMusicId>(() =>
-    initialTrack ?? bgMusic.getTrack() ?? 'musicbox'
+export function useBgMusic(initialTrack?: BgMusicId) {
+  const [selectedTrack, setSelectedTrack] = useState<'christmas' | 'none'>(() =>
+    initialTrack ? normalizeBgMusicId(initialTrack) : bgMusic.getTrack(),
   );
   const [isPlaying, setIsPlaying] = useState<boolean>(() => bgMusic.isPlaying());
   const [volume, setVolumeState] = useState<number>(() => bgMusic.getVolume());
-  const [spotifyUrl, setSpotifyUrlState] = useState<string>(
-    () => initialSpotifyUrl ?? bgMusic.getSpotifyUrl()
-  );
-  const [spotifyTrackId, setSpotifyTrackIdState] = useState<string>(
-    () => initialSpotifyTrackId ?? bgMusic.getSpotifyTrackId()
-  );
 
   // Stay synced across every MusicControl instance in the app
   useEffect(() => {
@@ -26,73 +15,44 @@ export function useBgMusic(
       setSelectedTrack(bgMusic.getTrack());
       setIsPlaying(bgMusic.isPlaying());
       setVolumeState(bgMusic.getVolume());
-      setSpotifyUrlState(bgMusic.getSpotifyUrl());
-      setSpotifyTrackIdState(bgMusic.getSpotifyTrackId());
     };
     return bgMusic.subscribe(sync);
   }, []);
 
-  // When a gift provides a Spotify track, load it cleanly into the global player
+  // Apply gift preference only when user has not explicitly muted/paused
   useEffect(() => {
-    if (initialSpotifyTrackId && initialSpotifyTrackId !== bgMusic.getSpotifyTrackId()) {
-      bgMusic.setSpotifyTrack(initialSpotifyUrl ?? '', initialSpotifyTrackId);
-    }
-  }, [initialSpotifyUrl, initialSpotifyTrackId]);
-
-  // When a specific gift provides a track ID, sync smoothly if it isn't playing a different user pick
-  useEffect(() => {
-    if (initialTrack && initialTrack !== bgMusic.getTrack() && !bgMusic.isUserPaused()) {
-      if (initialTrack === 'spotify' || initialTrack === 'none') {
-        bgMusic.selectTrack(initialTrack, false);
-      } else if (bgMusic.isPlaying()) {
-        bgMusic.selectTrack(initialTrack, true);
-      } else {
-        bgMusic.selectTrack(initialTrack, false);
-      }
-      setSelectedTrack(initialTrack);
+    if (!initialTrack || bgMusic.isUserPaused()) return;
+    const normalized = normalizeBgMusicId(initialTrack);
+    if (normalized === 'none' && bgMusic.getTrack() !== 'none') {
+      bgMusic.selectTrack('none', false);
+      setSelectedTrack('none');
+    } else if (normalized === 'christmas' && bgMusic.getTrack() === 'none') {
+      bgMusic.selectTrack('christmas', false);
+      setSelectedTrack('christmas');
     }
   }, [initialTrack]);
 
   const selectTrack = useCallback((id: BgMusicId, autoPlay = true) => {
-    setSelectedTrack(id);
-    bgMusic.selectTrack(id, autoPlay);
+    const normalized = normalizeBgMusicId(id);
+    setSelectedTrack(normalized);
+    bgMusic.selectTrack(normalized, autoPlay);
     setIsPlaying(bgMusic.isPlaying());
   }, []);
 
-  const setSpotifyLink = useCallback((url: string) => {
-    const trackId = extractSpotifyTrackId(url);
-    bgMusic.setSpotifyTrack(url, trackId);
-    setSpotifyUrlState(url);
-    setSpotifyTrackIdState(trackId);
-    if (trackId) {
-      bgMusic.selectTrack('spotify', false);
-      setSelectedTrack('spotify');
-    }
-    return trackId;
+  const startTrack = useCallback((id?: BgMusicId) => {
+    const normalized = normalizeBgMusicId(id ?? bgMusic.getTrack());
+    setSelectedTrack(normalized);
+    bgMusic.start(normalized, true);
+    setIsPlaying(bgMusic.isPlaying());
   }, []);
 
-  const startTrack = useCallback(
-    (id?: BgMusicId) => {
-      const target = id ?? selectedTrack;
-      if (target === 'none' || target === 'spotify') {
-        bgMusic.selectTrack(target, false);
-        setIsPlaying(false);
-        return;
-      }
-      setSelectedTrack(target);
-      bgMusic.start(target, true);
-      setIsPlaying(bgMusic.isPlaying());
-    },
-    [selectedTrack]
-  );
-
   const togglePlay = useCallback(() => {
-    const nextPlaying = bgMusic.toggle(selectedTrack === 'none' ? 'musicbox' : selectedTrack);
+    const nextPlaying = bgMusic.toggle();
     setIsPlaying(nextPlaying);
-    if (nextPlaying && selectedTrack === 'none') {
-      setSelectedTrack('musicbox');
+    if (nextPlaying) {
+      setSelectedTrack('christmas');
     }
-  }, [selectedTrack]);
+  }, []);
 
   const setVolume = useCallback((v: number) => {
     setVolumeState(v);
@@ -103,10 +63,7 @@ export function useBgMusic(
     selectedTrack,
     isPlaying,
     volume,
-    spotifyUrl,
-    spotifyTrackId,
     selectTrack,
-    setSpotifyLink,
     startTrack,
     togglePlay,
     setVolume,

@@ -1,8 +1,9 @@
-// Procedural Web Audio API background music engine (zero external audio files)
+// Continuous lookahead Web Audio API festive Christmas music-box engine
+// Simplified to two rock-solid options: Música navideña ('christmas') and Silenciar ('none').
 import type { BgMusicId } from '../types';
 
 export interface BgMusicTrack {
-  id: BgMusicId;
+  id: 'christmas' | 'none';
   name: string;
   subtitle: string;
   accentHex: string;
@@ -10,96 +11,123 @@ export interface BgMusicTrack {
 
 export const BG_MUSIC_TRACKS: BgMusicTrack[] = [
   {
-    id: 'musicbox',
-    name: 'Caja de música',
-    subtitle: 'Celesta dulce y nostálgica',
+    id: 'christmas',
+    name: 'Música navideña',
+    subtitle: 'Melodía cálida y festiva en loop continuo',
     accentHex: '#F5D98E',
   },
   {
-    id: 'piano',
-    name: 'Piano de medianoche',
-    subtitle: 'Acordes cálidos y románticos',
-    accentHex: '#C69BFF',
-  },
-  {
-    id: 'stars',
-    name: 'Noche estrellada',
-    subtitle: 'Pad etéreo y campanas suaves',
-    accentHex: '#7BC4E8',
-  },
-  {
-    id: 'jazz',
-    name: 'Brindis suave',
-    subtitle: 'Acordes lounge de Año Nuevo',
-    accentHex: '#F0AE65',
-  },
-  {
-    id: 'bells',
-    name: 'Campanadas de cristal',
-    subtitle: 'Destellos mágicos y festivos',
-    accentHex: '#A7D94B',
-  },
-  {
-    id: 'spotify',
-    name: 'Canción de Spotify',
-    subtitle: 'Tu tema favorito de fondo',
-    accentHex: '#1ED760',
-  },
-  {
     id: 'none',
-    name: 'Sin música',
+    name: 'Silenciar',
     subtitle: 'Solo efectos de sonido',
     accentHex: '#9BA5B6',
   },
 ];
 
-// Frequency helper (MIDI note -> Hz)
+export function normalizeBgMusicId(id?: BgMusicId | null): 'christmas' | 'none' {
+  return id === 'none' ? 'none' : 'christmas';
+}
+
 function midiToHz(midi: number): number {
   return 440 * Math.pow(2, (midi - 69) / 12);
 }
 
+// Warm festive "We Wish You a Merry Christmas" music-box arrangement in G major
+// Each entry: [melodyMidi (or 0 for rest), beatLength, chordBassMidi?, chordNotes[]?]
+interface ScoreEvent {
+  melody: number;
+  beats: number;
+  harmony?: number;
+  chord?: number[];
+  bell?: boolean;
+}
+
+const CHRISTMAS_SCORE: ScoreEvent[] = [
+  // Pick-up "We"
+  { melody: 67, beats: 1, harmony: 55, chord: [59, 62] },
+  // "wish you a mer-ry" (bar 1)
+  { melody: 72, beats: 1, harmony: 48, chord: [55, 60, 64], bell: true },
+  { melody: 72, beats: 0.5 },
+  { melody: 74, beats: 0.5 },
+  { melody: 72, beats: 0.5 },
+  { melody: 71, beats: 0.5 },
+  // "Christ-mas, we" (bar 2)
+  { melody: 69, beats: 1, harmony: 45, chord: [57, 60, 64], bell: true },
+  { melody: 69, beats: 1 },
+  { melody: 69, beats: 1 },
+  // "wish you a mer-ry" (bar 3)
+  { melody: 74, beats: 1, harmony: 50, chord: [57, 62, 66], bell: true },
+  { melody: 74, beats: 0.5 },
+  { melody: 76, beats: 0.5 },
+  { melody: 74, beats: 0.5 },
+  { melody: 72, beats: 0.5 },
+  // "Christ-mas, we" (bar 4)
+  { melody: 71, beats: 1, harmony: 47, chord: [55, 59, 62], bell: true },
+  { melody: 67, beats: 1 },
+  { melody: 67, beats: 1 },
+  // "wish you a mer-ry" (bar 5)
+  { melody: 76, beats: 1, harmony: 52, chord: [55, 59, 64], bell: true },
+  { melody: 76, beats: 0.5 },
+  { melody: 77, beats: 0.5 },
+  { melody: 76, beats: 0.5 },
+  { melody: 74, beats: 0.5 },
+  // "Christ-mas and a" (bar 6)
+  { melody: 72, beats: 1, harmony: 45, chord: [57, 60, 64], bell: true },
+  { melody: 69, beats: 1 },
+  { melody: 67, beats: 0.5 },
+  { melody: 67, beats: 0.5 },
+  // "Hap-py New Year!" (bar 7-8)
+  { melody: 69, beats: 1, harmony: 50, chord: [57, 62, 66], bell: true },
+  { melody: 74, beats: 1 },
+  { melody: 71, beats: 1 },
+  { melody: 72, beats: 2, harmony: 48, chord: [55, 60, 64], bell: true },
+  { melody: 67, beats: 1 },
+
+  // Gentle music-box bridge ("Good tidings we bring...")
+  { melody: 72, beats: 1, harmony: 48, chord: [55, 60, 64], bell: true },
+  { melody: 72, beats: 1 },
+  { melody: 72, beats: 1 },
+  { melody: 71, beats: 2, harmony: 55, chord: [59, 62, 67], bell: true },
+  { melody: 71, beats: 1 },
+  { melody: 72, beats: 1, harmony: 50, chord: [57, 62, 66], bell: true },
+  { melody: 71, beats: 1 },
+  { melody: 69, beats: 1 },
+  { melody: 67, beats: 2, harmony: 55, chord: [59, 62, 67], bell: true },
+  { melody: 74, beats: 1 },
+
+  // Return phrase resolving softly
+  { melody: 76, beats: 1, harmony: 48, chord: [55, 60, 64], bell: true },
+  { melody: 74, beats: 0.5 },
+  { melody: 72, beats: 0.5 },
+  { melody: 79, beats: 1 },
+  { melody: 67, beats: 1, harmony: 55, chord: [59, 62, 67], bell: true },
+  { melody: 67, beats: 0.5 },
+  { melody: 67, beats: 0.5 },
+  { melody: 69, beats: 1, harmony: 50, chord: [57, 62, 66], bell: true },
+  { melody: 74, beats: 1 },
+  { melody: 71, beats: 1 },
+  { melody: 72, beats: 2.5, harmony: 48, chord: [55, 60, 64], bell: true },
+  { melody: 0, beats: 0.5 },
+];
+
+const BEAT_SEC = 0.46; // Warm, relaxed festive tempo (~130 BPM 3/4 feel)
+const LOOKAHEAD_SEC = 1.4; // Schedule notes well ahead so timers never cause gaps
+const SCHEDULER_INTERVAL_MS = 240;
+
 class BackgroundMusicEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
+  private inputBus: AudioNode | null = null;
+  private noiseBuffer: AudioBuffer | null = null;
   private timer: number | null = null;
-  private stepIdx = 0;
-  private currentTrack: BgMusicId = 'musicbox';
-  private spotifyUrl = '';
-  private spotifyTrackId = '';
-  private spotifyPanelOpen = false;
+  private nextNoteTime = 0;
+  private eventIdx = 0;
+  private currentTrack: 'christmas' | 'none' = 'christmas';
   private playing = false;
   private hasUserPaused = false;
-  private volume = 0.42; // 0..1
+  private volume = 0.45; // 0..1
   private listeners = new Set<() => void>();
-
-  public isSpotifyPanelOpen(): boolean {
-    return this.spotifyPanelOpen;
-  }
-
-  public setSpotifyPanelOpen(open: boolean): void {
-    this.spotifyPanelOpen = open;
-    this.notify();
-  }
-
-  public toggleSpotifyPanel(): boolean {
-    this.spotifyPanelOpen = !this.spotifyPanelOpen;
-    this.notify();
-    return this.spotifyPanelOpen;
-  }
-
-  public getSpotifyUrl(): string {
-    return this.spotifyUrl;
-  }
-
-  public getSpotifyTrackId(): string {
-    return this.spotifyTrackId;
-  }
-
-  public setSpotifyTrack(url: string, trackId: string): void {
-    this.spotifyUrl = url;
-    this.spotifyTrackId = trackId;
-    this.notify();
-  }
+  private lifecycleBound = false;
 
   public subscribe(listener: () => void): () => void {
     this.listeners.add(listener);
@@ -116,12 +144,12 @@ class BackgroundMusicEngine {
     return this.hasUserPaused;
   }
 
-  public getTrack(): BgMusicId {
+  public getTrack(): 'christmas' | 'none' {
     return this.currentTrack;
   }
 
   public isPlaying(): boolean {
-    return this.playing && this.currentTrack !== 'none' && this.currentTrack !== 'spotify';
+    return this.playing && this.currentTrack !== 'none';
   }
 
   public getVolume(): number {
@@ -133,9 +161,35 @@ class BackgroundMusicEngine {
     if (this.masterGain && this.ctx) {
       const now = this.ctx.currentTime;
       this.masterGain.gain.cancelScheduledValues(now);
-      this.masterGain.gain.setTargetAtTime(this.playing ? this.volume * 0.24 : 0.0001, now, 0.08);
+      this.masterGain.gain.setTargetAtTime(
+        this.playing ? this.volume * 0.34 : 0.0001,
+        now,
+        0.08,
+      );
     }
     this.notify();
+  }
+
+  private bindLifecycleResume(): void {
+    if (this.lifecycleBound || typeof window === 'undefined') return;
+    this.lifecycleBound = true;
+
+    const resumeIfNeeded = () => {
+      if (!this.playing || this.currentTrack === 'none' || !this.ctx) return;
+      if (this.ctx.state === 'suspended' || (this.ctx.state as string) === 'interrupted') {
+        this.ctx.resume().catch(() => {});
+      }
+      // Keep schedule synced smoothly if browser paused timers in background
+      if (this.nextNoteTime < this.ctx.currentTime - 0.1) {
+        this.nextNoteTime = this.ctx.currentTime + 0.08;
+      }
+      this.scheduleAhead();
+    };
+
+    document.addEventListener('visibilitychange', resumeIfNeeded);
+    window.addEventListener('focus', resumeIfNeeded);
+    window.addEventListener('pointerdown', resumeIfNeeded, { passive: true });
+    window.addEventListener('touchstart', resumeIfNeeded, { passive: true });
   }
 
   private ensureContext(): AudioContext | null {
@@ -147,20 +201,31 @@ class BackgroundMusicEngine {
         if (!AudioCtx) return null;
         this.ctx = new AudioCtx();
 
-        // Warm gentle master bus with subtle low-pass smoothing
-        const filter = this.ctx.createBiquadFilter();
-        filter.type = 'lowpass';
-        filter.frequency.value = 3400;
-        filter.Q.value = 0.5;
+        const lowpass = this.ctx.createBiquadFilter();
+        lowpass.type = 'lowpass';
+        lowpass.frequency.value = 3900;
+        lowpass.Q.value = 0.45;
 
         this.masterGain = this.ctx.createGain();
         this.masterGain.gain.value = 0.0001;
 
-        filter.connect(this.masterGain);
+        lowpass.connect(this.masterGain);
         this.masterGain.connect(this.ctx.destination);
-        (this.masterGain as GainNode & { _inputNode?: AudioNode })._inputNode = filter;
+        this.inputBus = lowpass;
+
+        // Precompute a tiny soft noise buffer for gentle sleigh-bell shimmer
+        const sampleRate = this.ctx.sampleRate;
+        const length = Math.floor(sampleRate * 0.14);
+        const buf = this.ctx.createBuffer(1, length, sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < length; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (sampleRate * 0.04));
+        }
+        this.noiseBuffer = buf;
+
+        this.bindLifecycleResume();
       }
-      if (this.ctx.state === 'suspended') {
+      if (this.ctx.state === 'suspended' || (this.ctx.state as string) === 'interrupted') {
         this.ctx.resume().catch(() => {});
       }
       return this.ctx;
@@ -169,246 +234,181 @@ class BackgroundMusicEngine {
     }
   }
 
-  private getBus(): AudioNode | null {
-    if (!this.masterGain) return null;
-    return (this.masterGain as GainNode & { _inputNode?: AudioNode })._inputNode ?? this.masterGain;
-  }
-
-  private playNote(
+  private scheduleNote(
     midi: number,
-    duration: number,
+    startTime: number,
+    durationSec: number,
     gainVal: number,
-    type: OscillatorType = 'sine',
-    attack = 0.02,
-    delay = 0,
-    detune = 0
+    type: OscillatorType,
+    attackSec: number,
+    detuneCents = 0,
   ): void {
     const ctx = this.ctx;
-    const bus = this.getBus();
+    const bus = this.inputBus;
     if (!ctx || !bus) return;
-    const now = ctx.currentTime + delay;
+
     const osc = ctx.createOscillator();
     const g = ctx.createGain();
     osc.type = type;
-    osc.frequency.setValueAtTime(midiToHz(midi), now);
-    if (detune) osc.detune.setValueAtTime(detune, now);
+    osc.frequency.setValueAtTime(midiToHz(midi), startTime);
+    if (detuneCents) osc.detune.setValueAtTime(detuneCents, startTime);
 
-    g.gain.setValueAtTime(0.0001, now);
-    g.gain.linearRampToValueAtTime(gainVal, now + attack);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + Math.max(duration, attack + 0.05));
+    const end = startTime + Math.max(durationSec, attackSec + 0.08);
+    g.gain.setValueAtTime(0.0001, startTime);
+    g.gain.linearRampToValueAtTime(gainVal, startTime + attackSec);
+    g.gain.exponentialRampToValueAtTime(0.0001, end);
 
     osc.connect(g);
     g.connect(bus);
-    osc.start(now);
-    osc.stop(now + duration + 0.05);
+    osc.start(startTime);
+    osc.stop(end + 0.04);
   }
 
-  private playEchoNote(midi: number, duration: number, gainVal: number, type: OscillatorType = 'sine'): void {
-    this.playNote(midi, duration, gainVal, type, 0.014, 0);
-    // Subtle dreamy shimmer repeat
-    this.playNote(midi, duration * 0.85, gainVal * 0.34, 'sine', 0.02, 0.28, 4);
-    this.playNote(midi, duration * 0.65, gainVal * 0.14, 'sine', 0.02, 0.56, -4);
+  private scheduleSleighBell(startTime: number): void {
+    const ctx = this.ctx;
+    const bus = this.inputBus;
+    if (!ctx || !bus || !this.noiseBuffer) return;
+
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'bandpass';
+    hp.frequency.setValueAtTime(6400, startTime);
+    hp.Q.setValueAtTime(2.6, startTime);
+
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.032, startTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.14);
+
+    src.connect(hp);
+    hp.connect(g);
+    g.connect(bus);
+    src.start(startTime);
+    src.stop(startTime + 0.16);
   }
 
-  private playChord(notes: number[], duration: number, gainPerNote: number, type: OscillatorType = 'sine', attack = 0.25): void {
-    notes.forEach((n, i) => {
-      this.playNote(n, duration, gainPerNote, type, attack, i * 0.055, (i % 2 === 0 ? 1 : -1) * 3);
-    });
-  }
+  private scheduleEvent(ev: ScoreEvent, time: number): void {
+    const dur = ev.beats * BEAT_SEC;
 
-  private scheduleTick(): void {
-    if (!this.playing || this.currentTrack === 'none') return;
-    const s = this.stepIdx++;
-
-    if (this.currentTrack === 'musicbox') {
-      // D major nostalgic music box arpeggio
-      const pattern = [
-        74, 78, 81, 86, 81, 78, 76, 81,
-        71, 74, 78, 83, 78, 74, 73, 78,
-        74, 79, 83, 86, 83, 79, 76, 79,
-        73, 76, 81, 85, 81, 76, 78, 81,
-      ];
-      const bass = [50, 47, 43, 45];
-      if (s % 8 === 0) {
-        this.playNote(bass[Math.floor(s / 8) % bass.length], 2.8, 0.26, 'sine', 0.08);
-      }
-      const note = pattern[s % pattern.length];
-      this.playEchoNote(note, 1.45, 0.22, 'triangle');
-      // Soft octave sparkle every 4th beat
-      if (s % 4 === 3) {
-        this.playNote(note + 12, 0.9, 0.06, 'sine', 0.015, 0.04);
-      }
-      return;
+    // Warm bass foundation
+    if (ev.harmony) {
+      this.scheduleNote(ev.harmony, time, dur * 3.1, 0.24, 'sine', 0.08);
     }
 
-    if (this.currentTrack === 'piano') {
-      // Romantic Fmaj7 -> Dm7 -> Bbmaj7 -> C9 chords
-      const chords = [
-        [53, 60, 64, 67, 69],
-        [50, 57, 60, 64, 69],
-        [46, 53, 58, 62, 65],
-        [48, 55, 60, 62, 67],
-      ];
-      const topMelody = [72, 74, 72, 69, 72, 76, 74, 72, 69, 65, 67, 69, 72, 67, 65, 64];
-      const chordIdx = Math.floor(s / 4) % chords.length;
-      if (s % 4 === 0) {
-        this.playChord(chords[chordIdx], 3.1, 0.14, 'triangle', 0.12);
-      }
-      // Sparse tender right-hand notes
-      if (s % 2 === 1 || s % 4 === 2) {
-        const m = topMelody[s % topMelody.length];
-        this.playEchoNote(m, 1.9, 0.18, 'sine');
-      }
-      return;
+    // Cozy soft celesta pad chord
+    if (ev.chord) {
+      ev.chord.forEach((n, idx) => {
+        this.scheduleNote(
+          n,
+          time + idx * 0.025,
+          dur * 2.8,
+          0.11,
+          'triangle',
+          0.06,
+          idx % 2 === 0 ? -2 : 2,
+        );
+      });
     }
 
-    if (this.currentTrack === 'stars') {
-      // Ethereal ambient nocturnal pad (Am9 -> Fmaj7 -> Cmaj9 -> G6)
-      const pads = [
-        [45, 52, 59, 60, 64],
-        [41, 48, 55, 57, 60],
-        [48, 55, 59, 62, 64],
-        [43, 50, 55, 59, 62],
-      ];
-      const chimes = [76, 79, 81, 84, 79, 76, 74, 79];
-      if (s % 6 === 0) {
-        const pad = pads[Math.floor(s / 6) % pads.length];
-        this.playChord(pad, 5.4, 0.11, 'sine', 1.1);
-      }
-      if (s % 3 === 1) {
-        const c = chimes[Math.floor(s / 3) % chimes.length];
-        this.playEchoNote(c, 3.2, 0.15, 'sine');
-      }
-      return;
+    // Delicate sleigh-bell sparkle on bar downbeats
+    if (ev.bell) {
+      this.scheduleSleighBell(time);
     }
 
-    if (this.currentTrack === 'jazz') {
-      // Cozy lounge New Year chords (Cmaj7 -> Am7 -> Dm7 -> G13)
-      const chords = [
-        [48, 55, 59, 64, 67],
-        [45, 52, 55, 60, 64],
-        [50, 57, 60, 65, 69],
-        [43, 50, 53, 59, 64],
-      ];
-      const idx = Math.floor(s / 4) % chords.length;
-      const chord = chords[idx];
-      if (s % 4 === 0) {
-        this.playChord(chord, 2.2, 0.13, 'triangle', 0.08);
-      } else if (s % 4 === 2) {
-        // Gentle syncopated upper voicing
-        this.playChord(chord.slice(2), 1.4, 0.1, 'sine', 0.05);
-      } else if (s % 4 === 3) {
-        // Soft walking bass pickup
-        this.playNote(chord[0] + 5, 0.7, 0.18, 'sine', 0.03);
-      }
-      if (s % 2 === 0) {
-        const sparkle = chord[chord.length - 1] + (s % 8 === 0 ? 12 : 0);
-        this.playNote(sparkle, 0.9, 0.09, 'sine', 0.02, 0.12);
-      }
-      return;
-    }
-
-    if (this.currentTrack === 'bells') {
-      // Sparkling crystal chimes (G major pentatonic festive bells)
-      const melody = [
-        79, 83, 86, 91, 86, 83, 81, 86,
-        79, 81, 83, 88, 86, 83, 81, 79,
-      ];
-      const drones = [55, 52, 48, 50];
-      if (s % 4 === 0) {
-        const d = drones[Math.floor(s / 4) % drones.length];
-        this.playNote(d, 3.0, 0.2, 'sine', 0.18);
-        this.playNote(d + 7, 2.8, 0.1, 'sine', 0.22);
-      }
-      const m = melody[s % melody.length];
-      // Bell-like harmonic partial pair
-      this.playEchoNote(m, 2.2, 0.18, 'sine');
-      this.playNote(m + 19, 0.7, 0.04, 'sine', 0.008);
+    // Sweet music-box melody + subtle octave harmonic shimmer + gentle echo
+    if (ev.melody > 0) {
+      this.scheduleNote(ev.melody, time, Math.max(dur * 1.45, 0.85), 0.28, 'triangle', 0.012);
+      this.scheduleNote(ev.melody + 12, time, Math.max(dur * 0.9, 0.55), 0.075, 'sine', 0.015, 3);
+      // Soft dreamy tail repeat
+      this.scheduleNote(
+        ev.melody,
+        time + 0.26,
+        Math.max(dur * 1.0, 0.6),
+        0.065,
+        'sine',
+        0.02,
+        -4,
+      );
     }
   }
 
-  private getIntervalMs(track: BgMusicId): number {
-    switch (track) {
-      case 'musicbox':
-        return 420;
-      case 'piano':
-        return 680;
-      case 'stars':
-        return 760;
-      case 'jazz':
-        return 540;
-      case 'bells':
-        return 580;
-      default:
-        return 600;
+  private scheduleAhead(): void {
+    if (!this.playing || this.currentTrack === 'none' || !this.ctx) return;
+
+    const now = this.ctx.currentTime;
+    // Recover gracefully if tab was backgrounded or paused by the OS
+    if (this.nextNoteTime < now - 0.15) {
+      this.nextNoteTime = now + 0.06;
+    }
+
+    while (this.nextNoteTime < now + LOOKAHEAD_SEC) {
+      const ev = CHRISTMAS_SCORE[this.eventIdx % CHRISTMAS_SCORE.length];
+      this.scheduleEvent(ev, this.nextNoteTime);
+      this.nextNoteTime += ev.beats * BEAT_SEC;
+      this.eventIdx = (this.eventIdx + 1) % CHRISTMAS_SCORE.length;
     }
   }
 
   public start(track?: BgMusicId, fromUser = true): void {
-    const nextTrack = track ?? this.currentTrack;
-    if (nextTrack === 'none' || nextTrack === 'spotify') {
-      this.currentTrack = nextTrack;
-      if (nextTrack === 'none') this.hasUserPaused = true;
-      this.stop(nextTrack === 'none');
+    const nextTrack = normalizeBgMusicId(track ?? this.currentTrack);
+    if (nextTrack === 'none') {
+      this.currentTrack = 'none';
+      this.hasUserPaused = true;
+      this.stop(true);
       return;
     }
 
     const ctx = this.ensureContext();
     if (!ctx || !this.masterGain) return;
 
-    const changedTrack = nextTrack !== this.currentTrack;
-    this.currentTrack = nextTrack;
+    this.currentTrack = 'christmas';
     if (fromUser) this.hasUserPaused = false;
 
-    if (this.playing && !changedTrack) {
+    if (this.playing) {
+      if (ctx.state === 'suspended' || (ctx.state as string) === 'interrupted') {
+        ctx.resume().catch(() => {});
+      }
+      this.scheduleAhead();
       this.notify();
       return;
     }
 
     this.clearTimer();
     this.playing = true;
-    if (changedTrack) this.stepIdx = 0;
+    this.nextNoteTime = ctx.currentTime + 0.06;
 
     const now = ctx.currentTime;
     this.masterGain.gain.cancelScheduledValues(now);
-    this.masterGain.gain.setTargetAtTime(this.volume * 0.24, now, 0.25);
+    this.masterGain.gain.setTargetAtTime(this.volume * 0.34, now, 0.22);
 
-    this.scheduleTick();
-    this.timer = window.setInterval(() => this.scheduleTick(), this.getIntervalMs(nextTrack));
+    this.scheduleAhead();
+    this.timer = window.setInterval(() => this.scheduleAhead(), SCHEDULER_INTERVAL_MS);
     this.notify();
   }
 
-  /** Starts the chosen melody automatically on user interaction unless explicitly paused */
   public autoStartIfAllowed(track?: BgMusicId): void {
     if (this.hasUserPaused) return;
-    const target = track ?? this.currentTrack;
-    if (!target || target === 'none' || target === 'spotify') return;
-    if (this.playing && this.currentTrack === target) return;
-    this.start(target, false);
+    const target = normalizeBgMusicId(track ?? this.currentTrack);
+    if (target === 'none') return;
+    if (this.playing) {
+      this.scheduleAhead();
+      return;
+    }
+    this.start('christmas', false);
   }
 
   public selectTrack(track: BgMusicId, autoPlay = true): void {
-    this.currentTrack = track;
-    if (track === 'none') {
+    const next = normalizeBgMusicId(track);
+    this.currentTrack = next;
+    if (next === 'none') {
       this.hasUserPaused = true;
-      this.spotifyPanelOpen = false;
       this.stop(true);
       return;
     }
-    if (track === 'spotify') {
-      this.hasUserPaused = false;
-      if (autoPlay && this.spotifyTrackId) {
-        this.spotifyPanelOpen = true;
-      }
-      this.stop(false);
-      return;
-    }
     this.hasUserPaused = false;
-    this.spotifyPanelOpen = false;
     if (autoPlay) {
-      this.clearTimer();
-      this.playing = false;
-      this.start(track, true);
+      this.start('christmas', true);
     } else {
       this.notify();
     }
@@ -421,19 +421,18 @@ class BackgroundMusicEngine {
     if (this.masterGain && this.ctx) {
       const now = this.ctx.currentTime;
       this.masterGain.gain.cancelScheduledValues(now);
-      this.masterGain.gain.setTargetAtTime(0.0001, now, 0.18);
+      this.masterGain.gain.setTargetAtTime(0.0001, now, 0.16);
     }
     this.notify();
   }
 
-  public toggle(defaultTrack: BgMusicId = 'musicbox'): boolean {
+  public toggle(): boolean {
     if (this.isPlaying()) {
       this.stop(true);
       return false;
     }
     this.hasUserPaused = false;
-    const toPlay = this.currentTrack === 'none' ? defaultTrack : this.currentTrack;
-    this.start(toPlay === 'none' ? 'musicbox' : toPlay, true);
+    this.start('christmas', true);
     return true;
   }
 

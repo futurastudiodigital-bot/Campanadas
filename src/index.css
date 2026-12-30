@@ -337,6 +337,95 @@
   animation: rippleWater 1.1s ease-out forwards;
 }
 
+@keyframes polaroidDevelop {
+  0% {
+    filter: brightness(1.85) contrast(0.65) sepia(0.55) blur(10px);
+    transform: scale(0.94);
+    opacity: 0.7;
+  }
+  45% {
+    filter: brightness(1.22) contrast(0.92) sepia(0.22) blur(2.5px);
+    transform: scale(1.01);
+    opacity: 0.96;
+  }
+  100% {
+    filter: brightness(1) contrast(1) sepia(0) blur(0);
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes photoLightSweep {
+  0% {
+    transform: translateX(-140%) skewX(-22deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.85;
+  }
+  65% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translateX(220%) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+@keyframes bokehDrift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translate3d(var(--bx, 10px), var(--by, -16px), 0) scale(1.2);
+    opacity: 0.85;
+  }
+}
+
+@keyframes sparkleBurstOut {
+  0% {
+    transform: translate(-50%, -50%) scale(0.2);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(-50% + var(--sx, 0px)), calc(-50% + var(--sy, -60px))) scale(1.15);
+    opacity: 0;
+  }
+}
+
+@keyframes haloSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-polaroid-develop {
+  animation: polaroidDevelop 1.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-photo-sweep {
+  animation: photoLightSweep 1.9s cubic-bezier(0.22, 1, 0.36, 1) 0.25s both;
+}
+
+.animate-bokeh-drift {
+  animation: bokehDrift var(--bdur, 5.5s) ease-in-out var(--bdelay, 0s) infinite;
+}
+
+.animate-sparkle-burst {
+  animation: sparkleBurstOut 1.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-halo-spin {
+  animation: haloSpin 18s linear infinite;
+}
+
 @layer components {
   /* Latent glowing fire & violet action buttons */
   .btn-latent-fire {

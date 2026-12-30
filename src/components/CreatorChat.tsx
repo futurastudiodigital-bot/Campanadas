@@ -22,7 +22,7 @@ import {
   saveDraft,
 } from '../lib/storage';
 import { sound } from '../lib/audio';
-import { BG_MUSIC_TRACKS } from '../lib/backgroundMusic';
+import { BG_MUSIC_TRACKS, normalizeBgMusicId } from '../lib/backgroundMusic';
 import { useBgMusic } from '../lib/useBgMusic';
 import { AmbientSky } from './AmbientSky';
 import { GrapeAvatar } from './GrapeAvatar';
@@ -87,24 +87,11 @@ export function CreatorChat({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const uva12FileInputRef = useRef<HTMLInputElement>(null);
 
-  const music = useBgMusic(
-    initialGift.bgMusicId ?? 'musicbox',
-    initialGift.bgMusicSpotifyUrl,
-    initialGift.bgMusicSpotifyTrackId
-  );
-  const handleSelectMusic = (id: BgMusicId) => {
+  const music = useBgMusic(initialGift.bgMusicId ?? 'christmas');
+  const handleSelectMusic = (id: 'christmas' | 'none') => {
     music.selectTrack(id, true);
     setGift((prev) => ({ ...prev, bgMusicId: id }));
     sound.playGrapeTap();
-  };
-  const handleSpotifyMusicUrl = (url: string) => {
-    const trackId = music.setSpotifyLink(url);
-    setGift((prev) => ({
-      ...prev,
-      bgMusicId: trackId ? 'spotify' : prev.bgMusicId,
-      bgMusicSpotifyUrl: url,
-      bgMusicSpotifyTrackId: trackId || undefined,
-    }));
   };
 
   const completedUvas = Math.max(0, Math.min(12, step - 3));
@@ -581,14 +568,10 @@ export function CreatorChat({
               <MusicControl
                 variant="header"
                 showSfxToggle={false}
-                selectedTrack={gift.bgMusicId ?? music.selectedTrack}
+                selectedTrack={normalizeBgMusicId(gift.bgMusicId)}
                 isPlaying={music.isPlaying}
                 volume={music.volume}
-                spotifyUrl={gift.bgMusicSpotifyUrl ?? music.spotifyUrl}
-                spotifyTrackId={gift.bgMusicSpotifyTrackId ?? music.spotifyTrackId}
                 onSelectTrack={handleSelectMusic}
-                onSpotifyUrlChange={handleSpotifyMusicUrl}
-                onTogglePlay={music.togglePlay}
                 onChangeVolume={music.setVolume}
               />
               <button
@@ -746,7 +729,7 @@ export function CreatorChat({
             </div>
             <div className="grid grid-cols-2 gap-2">
               {BG_MUSIC_TRACKS.map((track) => {
-                const active = (gift.bgMusicId ?? 'musicbox') === track.id;
+                const active = normalizeBgMusicId(gift.bgMusicId) === track.id;
                 return (
                   <button
                     key={track.id}
@@ -772,40 +755,6 @@ export function CreatorChat({
                 );
               })}
             </div>
-
-            {(gift.bgMusicId ?? 'musicbox') === 'spotify' && (
-              <div className="pt-2.5 border-t border-white/10 space-y-2 animate-fade-up">
-                <label className="block text-[10px] tracking-[0.16em] text-[#1ED760] font-semibold uppercase">
-                  Enlace de Spotify para la música de fondo
-                </label>
-                <input
-                  type="url"
-                  value={gift.bgMusicSpotifyUrl ?? ''}
-                  onChange={(e) => handleSpotifyMusicUrl(e.target.value)}
-                  placeholder="https://open.spotify.com/track/..."
-                  className="w-full rounded-xl bg-[#090C1C] border border-[#1ED760]/40 px-3 py-2 text-xs text-[#F7F0DE] placeholder:text-[#F7F0DE]/35 focus:border-[#1ED760] outline-none"
-                />
-                {gift.uva8Song.trackId && gift.uva8Song.trackId !== gift.bgMusicSpotifyTrackId && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      handleSpotifyMusicUrl(
-                        gift.uva8Song.url || `https://open.spotify.com/track/${gift.uva8Song.trackId}`
-                      )
-                    }
-                    className="text-[11px] text-[#1ED760] hover:underline flex items-center gap-1 cursor-pointer"
-                  >
-                    <Music className="w-3 h-3" />
-                    <span>Usar la canción que elegiste en la Uva 8</span>
-                  </button>
-                )}
-                <p className="text-[10px] text-[#F7F0DE]/60">
-                  {gift.bgMusicSpotifyTrackId
-                    ? '✓ Reproductor de Spotify listo abajo para acompañar todo el recorrido.'
-                    : 'Abre tu canción en Spotify → Compartir → Copiar enlace.'}
-                </p>
-              </div>
-            )}
           </div>
         )}
         {step > 16 &&
@@ -813,9 +762,9 @@ export function CreatorChat({
             16,
             'Brindis y música',
             `${gift.toastText ? `«${gift.toastText}»` : 'Brindis silencioso.'}\n♪ Música: ${
-              gift.bgMusicId === 'spotify'
-                ? 'Canción de Spotify'
-                : BG_MUSIC_TRACKS.find((t) => t.id === (gift.bgMusicId ?? 'musicbox'))?.name ?? 'Caja de música'
+              normalizeBgMusicId(gift.bgMusicId) === 'none'
+                ? 'Silenciada'
+                : 'Música navideña'
             }`
           )}
 

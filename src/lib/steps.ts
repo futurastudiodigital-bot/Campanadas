@@ -347,7 +347,7 @@ export const SAMPLE_GIFT: GiftData = {
   recipientName: 'Sofía',
   senderName: 'Flor',
   photoDataUrl: ASSETS.sampleCoupleMoment,
-  bgMusicId: 'musicbox',
+  bgMusicId: 'christmas',
   uva1Wish:
     'Que este 2027 te regale mañanas sin prisa, calma en el pecho y todas esas alegrías que hace rato vienes sembrando con tanto cariño.',
   uva2Resolutions: [

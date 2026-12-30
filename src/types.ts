@@ -20,7 +20,16 @@ export interface DestinationConfig {
   note: string;
 }
 
-export type BgMusicId = 'musicbox' | 'piano' | 'stars' | 'jazz' | 'bells' | 'spotify' | 'none';
+export type BgMusicId =
+  | 'christmas'
+  | 'none'
+  // Legacy IDs kept only so previously shared links/drafts remain compatible (normalized to 'christmas')
+  | 'musicbox'
+  | 'piano'
+  | 'stars'
+  | 'jazz'
+  | 'bells'
+  | 'spotify';
 
 export interface GiftData {
   recipientName: string;
@@ -72,6 +81,8 @@ export interface ReceiverMemory {
   lockKeyDropped: boolean;
   customLock?: LockConfig;
   uva12PhotoDataUrl?: string;
+  toastPhotoDataUrl?: string;
+  toastPhotoCaption?: string;
   toastClinked: boolean;
   flightLaunched: boolean;
   selectedOracleIndex: number | null;

@@ -6,23 +6,18 @@ import {
   clearGiftUrlParams,
   loadDraft,
   parseGiftFromUrl,
+  saveDraft,
   type SavedDraft,
 } from './lib/storage';
 import { createEmptyGift, SAMPLE_GIFT } from './lib/steps';
-import { bgMusic } from './lib/backgroundMusic';
+import { bgMusic, normalizeBgMusicId } from './lib/backgroundMusic';
 import { LandingScreen } from './components/LandingScreen';
 import { CreatorChat } from './components/CreatorChat';
 import { ReceiverExperience } from './components/ReceiverExperience';
 import { ShareModal } from './components/ShareModal';
-import { SpotifyPersistentPlayer } from './components/SpotifyPersistentPlayer';
 
 function hydrateMusicFromGift(gift: GiftData) {
-  if (gift.bgMusicSpotifyTrackId) {
-    bgMusic.setSpotifyTrack(gift.bgMusicSpotifyUrl ?? '', gift.bgMusicSpotifyTrackId);
-  }
-  if (gift.bgMusicId) {
-    bgMusic.selectTrack(gift.bgMusicId, false);
-  }
+  bgMusic.selectTrack(normalizeBgMusicId(gift.bgMusicId), false);
 }
 
 export default function App() {
@@ -45,6 +40,8 @@ export default function App() {
   );
   const [activeGift, setActiveGift] = useState<GiftData>(() => createEmptyGift());
   const [creatorStartStep, setCreatorStartStep] = useState(0);
+  const [previewSource, setPreviewSource] = useState<'creator' | 'sample'>('creator');
+  const [previewSessionKey, setPreviewSessionKey] = useState(0);
   const [shareGift, setShareGift] = useState<GiftData | null>(null);
 
   // Hydrate music if booted directly from a valid shared link
@@ -84,10 +81,11 @@ export default function App() {
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
-  const currentMusicId =
+  const currentMusicId = normalizeBgMusicId(
     mode === 'receiver' && recipientGiftData
-      ? (recipientGiftData.bgMusicId ?? 'musicbox')
-      : (activeGift.bgMusicId ?? 'musicbox');
+      ? recipientGiftData.bgMusicId
+      : activeGift.bgMusicId,
+  );
 
   // Ensure the chosen melody starts smoothly on the very first user gesture anywhere in the app
   useEffect(() => {
@@ -142,8 +140,23 @@ export default function App() {
     setRecipientGiftData(null);
     setLinkError(null);
     setActiveGift(SAMPLE_GIFT);
+    setPreviewSource('sample');
+    setPreviewSessionKey((k) => k + 1);
     bgMusic.autoStartIfAllowed(SAMPLE_GIFT.bgMusicId ?? 'musicbox');
     setMode('preview');
+  };
+
+  const handleUpdatePreviewGift = (updated: GiftData) => {
+    setActiveGift(updated);
+    if (previewSource === 'creator') {
+      const existingDraft = loadDraft();
+      saveDraft(updated, existingDraft?.currentStepIndex ?? creatorStartStep);
+    }
+  };
+
+  const handleEditFromPreviewInCreator = (stepIndex: number) => {
+    setCreatorStartStep(stepIndex);
+    setMode('creator');
   };
 
   const handleGoHome = () => {
@@ -173,6 +186,8 @@ export default function App() {
           onGiftChange={(updated) => setActiveGift(updated)}
           onPreview={(g) => {
             setActiveGift(g);
+            setPreviewSource('creator');
+            setPreviewSessionKey((k) => k + 1);
             setMode('preview');
           }}
           onOpenShare={(g) => setShareGift(g)}
@@ -218,12 +233,15 @@ export default function App() {
 
       {mode === 'preview' && (
         <ReceiverExperience
-          key={`preview-${activeGift.createdAt ?? 'sample'}`}
+          key={`preview-${previewSessionKey}`}
           gift={activeGift}
           isPreview={true}
+          isSample={previewSource === 'sample'}
           onHome={handleGoHome}
           onOpenShare={() => setShareGift(activeGift)}
           onCreateOwn={handleCreateOwnFromReceiver}
+          onUpdateGift={handleUpdatePreviewGift}
+          onEditInCreator={handleEditFromPreviewInCreator}
         />
       )}
 
@@ -233,14 +251,14 @@ export default function App() {
           onClose={() => setShareGift(null)}
           onPreview={() => {
             setActiveGift(shareGift);
+            setPreviewSource('creator');
+            setPreviewSessionKey((k) => k + 1);
             setShareGift(null);
             setMode('preview');
           }}
         />
       )}
 
-      {/* Persistent Spotify background player mounted across all screens */}
-      <SpotifyPersistentPlayer />
     </div>
   );
 }
