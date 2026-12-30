@@ -483,7 +483,7 @@ export function CapsulePdfTemplates({ gift, memory }: CapsulePdfTemplatesProps) 
           ))}
         </div>
 
-        {memory.uva12PhotoDataUrl && (
+        {(gift.uva12PhotoDataUrl || memory.uva12PhotoDataUrl) && (
           <div
             style={{
               marginTop: '24px',
@@ -506,7 +506,7 @@ export function CapsulePdfTemplates({ gift, memory }: CapsulePdfTemplatesProps) 
               }}
             >
               <img
-                src={memory.uva12PhotoDataUrl}
+                src={gift.uva12PhotoDataUrl || memory.uva12PhotoDataUrl}
                 alt="Foto extra de la campanada 12"
                 style={{ width: '165px', height: '124px', objectFit: 'cover', display: 'block', borderRadius: '3px' }}
               />

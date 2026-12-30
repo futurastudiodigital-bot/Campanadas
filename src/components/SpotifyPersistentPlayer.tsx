@@ -1,23 +1,23 @@
 import { useEffect, useState } from 'react';
-import { ChevronDown, ChevronUp, Music } from 'lucide-react';
+import { Music, X } from 'lucide-react';
 import { bgMusic } from '../lib/backgroundMusic';
 import type { BgMusicId } from '../types';
 
 /**
- * Persistent root-level Spotify mini-player.
- * Stays mounted across ALL views (landing, creator, receiver, preview, closing)
- * so pressing Play keeps the chosen Spotify track playing uninterrupted.
- * Uses slide/collapse styling instead of unmounting so browsers don't kill playback.
+ * Persistent root-level Spotify player.
+ * Stays mounted in the DOM across ALL views so audio keeps playing continuously,
+ * while remaining completely HIDDEN off-screen when closed so it NEVER covers any button.
  */
 export function SpotifyPersistentPlayer() {
   const [trackMode, setTrackMode] = useState<BgMusicId>(() => bgMusic.getTrack());
   const [trackId, setTrackId] = useState<string>(() => bgMusic.getSpotifyTrackId());
-  const [minimized, setMinimized] = useState(false);
+  const [open, setOpen] = useState<boolean>(() => bgMusic.isSpotifyPanelOpen());
 
   useEffect(() => {
     const sync = () => {
       setTrackMode(bgMusic.getTrack());
       setTrackId(bgMusic.getSpotifyTrackId());
+      setOpen(bgMusic.isSpotifyPanelOpen());
     };
     return bgMusic.subscribe(sync);
   }, []);
@@ -27,41 +27,44 @@ export function SpotifyPersistentPlayer() {
   }
 
   return (
-    <div
-      className="fixed bottom-4 left-4 right-20 max-w-sm z-40 transition-transform duration-300"
-      style={{
-        transform: minimized ? 'translateY(calc(100% - 36px))' : 'translateY(0)',
-      }}
-    >
-      <div className="rounded-2xl overflow-hidden bg-[#121212]/95 backdrop-blur-md border border-[#1ED760]/45 shadow-[0_14px_38px_rgba(0,0,0,0.65)]">
-        {/* Compact handle bar */}
-        <button
-          type="button"
-          onClick={() => setMinimized((m) => !m)}
-          className="w-full h-9 px-3 flex items-center justify-between gap-2 text-[11px] text-[#1ED760] hover:bg-white/5 cursor-pointer"
-          aria-label={minimized ? 'Mostrar reproductor de Spotify' : 'Minimizar reproductor de Spotify'}
-        >
-          <span className="flex items-center gap-1.5 font-semibold truncate">
-            <Music className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">
-              {minimized ? 'Spotify en reproducción · abrir' : 'Spotify · dale play y sigue el viaje'}
-            </span>
-          </span>
-          {minimized ? (
-            <ChevronUp className="w-3.5 h-3.5 shrink-0" />
-          ) : (
-            <ChevronDown className="w-3.5 h-3.5 shrink-0" />
-          )}
-        </button>
-
-        {/* Keep iframe mounted continuously so audio never stops when minimized */}
+    <>
+      {/* Subtle tap-to-dismiss backdrop only while open */}
+      {open && (
         <div
-          className="transition-opacity duration-200"
-          style={{
-            opacity: minimized ? 0 : 1,
-            pointerEvents: minimized ? 'none' : 'auto',
-          }}
-        >
+          className="fixed inset-0 z-40 bg-[#070814]/55 backdrop-blur-[2px]"
+          onClick={() => bgMusic.setSpotifyPanelOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      {/* Keeps full-size iframe mounted continuously so browsers never pause playback */}
+      <div
+        aria-hidden={!open}
+        className="fixed bottom-20 left-4 right-4 sm:left-auto sm:right-5 sm:w-[336px] transition-all duration-300"
+        style={{
+          zIndex: open ? 50 : -1,
+          opacity: open ? 1 : 0,
+          pointerEvents: open ? 'auto' : 'none',
+          transform: open ? 'translateY(0) scale(1)' : 'translateY(140%) scale(0.95)',
+        }}
+      >
+        <div className="rounded-2xl overflow-hidden bg-[#121212]/96 backdrop-blur-xl border border-[#1ED760]/50 shadow-[0_24px_60px_rgba(0,0,0,0.75)]">
+          <div className="px-3.5 py-2.5 flex items-center justify-between gap-2 border-b border-white/10">
+            <span className="flex items-center gap-1.5 text-xs font-semibold text-[#1ED760]">
+              <Music className="w-3.5 h-3.5 shrink-0" />
+              <span>Reproductor de Spotify</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => bgMusic.setSpotifyPanelOpen(false)}
+              className="px-2.5 py-1 rounded-full bg-white/8 hover:bg-white/16 text-[11px] text-[#F7F0DE] flex items-center gap-1 cursor-pointer"
+              aria-label="Ocultar reproductor de Spotify"
+            >
+              <span>Ocultar</span>
+              <X className="w-3 h-3" />
+            </button>
+          </div>
+
           <iframe
             key={trackId}
             title="Música de fondo de Spotify"
@@ -72,8 +75,12 @@ export function SpotifyPersistentPlayer() {
             loading="eager"
             className="border-0 block"
           />
+
+          <p className="px-3.5 py-2 text-[10px] text-[#F7F0DE]/65 text-center leading-snug bg-[#0C0C0E]">
+            Dale play y pulsa <strong>Ocultar</strong>: la música sigue sonando sin tapar la pantalla.
+          </p>
         </div>
       </div>
-    </div>
+    </>
   );
 }

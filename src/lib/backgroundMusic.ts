@@ -66,10 +66,26 @@ class BackgroundMusicEngine {
   private currentTrack: BgMusicId = 'musicbox';
   private spotifyUrl = '';
   private spotifyTrackId = '';
+  private spotifyPanelOpen = false;
   private playing = false;
   private hasUserPaused = false;
   private volume = 0.42; // 0..1
   private listeners = new Set<() => void>();
+
+  public isSpotifyPanelOpen(): boolean {
+    return this.spotifyPanelOpen;
+  }
+
+  public setSpotifyPanelOpen(open: boolean): void {
+    this.spotifyPanelOpen = open;
+    this.notify();
+  }
+
+  public toggleSpotifyPanel(): boolean {
+    this.spotifyPanelOpen = !this.spotifyPanelOpen;
+    this.notify();
+    return this.spotifyPanelOpen;
+  }
 
   public getSpotifyUrl(): string {
     return this.spotifyUrl;
@@ -375,15 +391,20 @@ class BackgroundMusicEngine {
     this.currentTrack = track;
     if (track === 'none') {
       this.hasUserPaused = true;
+      this.spotifyPanelOpen = false;
       this.stop(true);
       return;
     }
     if (track === 'spotify') {
       this.hasUserPaused = false;
+      if (autoPlay && this.spotifyTrackId) {
+        this.spotifyPanelOpen = true;
+      }
       this.stop(false);
       return;
     }
     this.hasUserPaused = false;
+    this.spotifyPanelOpen = false;
     if (autoPlay) {
       this.clearTimer();
       this.playing = false;

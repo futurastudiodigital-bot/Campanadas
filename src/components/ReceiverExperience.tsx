@@ -1,6 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
 import {
-  Camera,
   Check,
   Download,
   ExternalLink,
@@ -12,12 +11,10 @@ import {
   Plane,
   RotateCcw,
   Sparkles,
-  Trash2,
 } from 'lucide-react';
 import type { ConstellationData, GiftData, ReceiverMemory } from '../types';
 import { UVAS_META } from '../lib/steps';
 import { sound } from '../lib/audio';
-import { compressImageFile } from '../lib/storage';
 import { bgMusic } from '../lib/backgroundMusic';
 import { useBgMusic } from '../lib/useBgMusic';
 import { downloadTimeCapsulePdf } from '../lib/pdfGenerator';
@@ -98,34 +95,11 @@ export function ReceiverExperience({
   const [uva3TypingState, setUva3TypingState] = useState<'typing-indicator' | 'streaming' | 'done'>('typing-indicator');
   const [uva5Revealed, setUva5Revealed] = useState(false);
   const [uva9Phase, setUva9Phase] = useState<'burn' | 'lock'>('burn');
-  const [uva12PhotoLoading, setUva12PhotoLoading] = useState(false);
-  const [uva12PhotoError, setUva12PhotoError] = useState('');
-  const uva12FileRef = useRef<HTMLInputElement>(null);
   const [vinylPlaying, setVinylPlaying] = useState(true);
   const [fireworkBurst, setFireworkBurst] = useState(0);
   const [pdfLoading, setPdfLoading] = useState(false);
   const [pdfDone, setPdfDone] = useState(false);
   const [pdfError, setPdfError] = useState('');
-
-  const handleUva12PhotoSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUva12PhotoError('');
-    setUva12PhotoLoading(true);
-    try {
-      const dataUrl = await compressImageFile(file, 720, 0.72);
-      setMemory((prev) => ({ ...prev, uva12PhotoDataUrl: dataUrl }));
-      sound.playStarCatch(4);
-      triggerBurst();
-    } catch (err) {
-      setUva12PhotoError(
-        err instanceof Error ? err.message : 'No pudimos cargar esa foto. Prueba con otra.'
-      );
-    } finally {
-      setUva12PhotoLoading(false);
-      if (uva12FileRef.current) uva12FileRef.current.value = '';
-    }
-  };
 
   const triggerBurst = () => setFireworkBurst((b) => b + 1);
 
@@ -424,6 +398,16 @@ export function ReceiverExperience({
                 Toca el sello para empezar
               </span>
             </button>
+
+            {music.selectedTrack === 'spotify' && music.spotifyTrackId && (
+              <button
+                type="button"
+                onClick={() => bgMusic.setSpotifyPanelOpen(true)}
+                className="mt-5 px-4 py-2 rounded-full bg-[#1ED760]/14 hover:bg-[#1ED760]/24 border border-[#1ED760]/45 text-[11px] font-medium text-[#1ED760] cursor-pointer transition-colors"
+              >
+                ♪ Activar la canción de Spotify elegida
+              </button>
+            )}
           </div>
         )}
 
@@ -1211,87 +1195,28 @@ export function ReceiverExperience({
               Con todo mi cariño, {gift.senderName}
             </p>
 
-            {/* Optional extra photo attachment for Campanada 12 */}
-            <div
-              className="w-full animate-card-enter-bloom"
-              style={{ animationDelay: '1300ms' }}
-            >
-              <input
-                ref={uva12FileRef}
-                type="file"
-                accept="image/*"
-                onChange={handleUva12PhotoSelect}
-                className="hidden"
-                aria-label="Adjuntar una foto extra para la campanada 12"
-              />
-
-              {memory.uva12PhotoDataUrl ? (
+            {/* Show extra photo attached by the creator inside the chat */}
+            {gift.uva12PhotoDataUrl && (
+              <div
+                className="w-full animate-card-enter-bloom"
+                style={{ animationDelay: '1300ms' }}
+              >
                 <InteractiveTiltCard className="w-full max-w-[260px] mx-auto">
                   <div className="relative rounded-2xl bg-[#FBF6E8] p-3 pb-4 shadow-[0_22px_50px_rgba(0,0,0,0.55)] border border-[#E8C56D]/55 animate-card-float">
                     <div className="aspect-[4/3] w-full overflow-hidden rounded-xl bg-[#121024]">
                       <img
-                        src={memory.uva12PhotoDataUrl}
-                        alt="Foto extra de la campanada 12"
+                        src={gift.uva12PhotoDataUrl}
+                        alt="Recuerdo final de la campanada 12"
                         className="w-full h-full object-cover"
                       />
                     </div>
                     <p className="font-handwriting text-2xl text-[#332718] mt-2 leading-none">
                       00:00 · Nuestro 2027 ✨
                     </p>
-                    <div className="mt-2.5 flex items-center justify-center gap-3 text-[11px]">
-                      <button
-                        type="button"
-                        onClick={() => uva12FileRef.current?.click()}
-                        className="text-[#6E562F] hover:text-[#1F1710] underline underline-offset-2 cursor-pointer flex items-center gap-1"
-                      >
-                        <Camera className="w-3 h-3" />
-                        <span>Cambiar</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          sound.playGrapeTap();
-                          setMemory((prev) => ({ ...prev, uva12PhotoDataUrl: undefined }));
-                        }}
-                        className="text-[#9E2A3B] hover:text-[#7A182B] cursor-pointer flex items-center gap-1"
-                      >
-                        <Trash2 className="w-3 h-3" />
-                        <span>Quitar</span>
-                      </button>
-                    </div>
                   </div>
                 </InteractiveTiltCard>
-              ) : (
-                <button
-                  type="button"
-                  disabled={uva12PhotoLoading}
-                  onClick={() => uva12FileRef.current?.click()}
-                  className="w-full rounded-2xl bg-[#16142C]/82 hover:bg-[#1E1938]/92 border border-dashed border-[#E8C56D]/55 p-4 flex items-center justify-center gap-3 transition-all cursor-pointer active:scale-[0.98] animate-border-glow"
-                >
-                  <div className="w-10 h-10 rounded-full bg-[#E8C56D]/18 border border-[#E8C56D]/45 flex items-center justify-center text-[#F5D98E] shrink-0">
-                    {uva12PhotoLoading ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    ) : (
-                      <Camera className="w-4 h-4" />
-                    )}
-                  </div>
-                  <div className="text-left">
-                    <p className="text-sm font-semibold text-[#F7F0DE]">
-                      {uva12PhotoLoading
-                        ? 'Preparando tu foto...'
-                        : 'Adjuntar una foto más'}
-                    </p>
-                    <p className="text-[11px] text-[#F7F0DE]/60">
-                      Opcional · También se guarda en tu cápsula PDF
-                    </p>
-                  </div>
-                </button>
-              )}
-
-              {uva12PhotoError && (
-                <p className="mt-2 text-xs text-rose-300">{uva12PhotoError}</p>
-              )}
-            </div>
+              </div>
+            )}
 
             <button
               type="button"

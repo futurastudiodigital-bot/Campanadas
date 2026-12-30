@@ -85,6 +85,7 @@ export function CreatorChat({
 
   const scrollEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const uva12FileInputRef = useRef<HTMLInputElement>(null);
 
   const music = useBgMusic(
     initialGift.bgMusicId ?? 'musicbox',
@@ -182,6 +183,22 @@ export function CreatorChat({
       if (step === 2) {
         setStep(3);
       }
+    } catch (err) {
+      setPhotoError(err instanceof Error ? err.message : 'No pudimos cargar esa foto.');
+    } finally {
+      setPhotoLoading(false);
+    }
+  };
+
+  const handleUva12PhotoUpload = async (file: File | undefined) => {
+    if (!file) return;
+    setPhotoError('');
+    setPhotoLoading(true);
+    try {
+      const compressed = await compressImageFile(file, 480, 0.58);
+      setGift((prev) => ({ ...prev, uva12PhotoDataUrl: compressed }));
+      sound.playGrapeTap();
+      showTempNotice('Foto de la campanada 12 lista ✓');
     } catch (err) {
       setPhotoError(err instanceof Error ? err.message : 'No pudimos cargar esa foto.');
     } finally {
@@ -680,6 +697,12 @@ export function CreatorChat({
                       <Music className="w-3.5 h-3.5" />
                       <span>Spotify conectado correctamente</span>
                     </div>
+                  ) : meta.num === 12 && gift.uva12PhotoDataUrl ? (
+                    <img
+                      src={gift.uva12PhotoDataUrl}
+                      alt="Foto extra de la campanada 12"
+                      className="mt-2.5 w-28 h-24 object-cover rounded-lg border border-[#E8C56D]/35"
+                    />
                   ) : undefined
                 )}
             </div>
@@ -971,6 +994,16 @@ export function CreatorChat({
           e.currentTarget.value = '';
         }}
       />
+      <input
+        ref={uva12FileInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => {
+          handleUva12PhotoUpload(e.target.files?.[0]);
+          e.currentTarget.value = '';
+        }}
+      />
 
       {/* Sticky composer dock */}
       {step < 17 && step !== 15 && (
@@ -1169,19 +1202,52 @@ export function CreatorChat({
               </div>
             ) : (
               /* Standard composer row with optional photo button */
-              <div className="flex items-end gap-2">
-                {step === 7 && (
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    title="Agregar o cambiar foto"
-                    aria-label="Subir foto"
-                    className="h-11 px-3 rounded-xl bg-white/8 hover:bg-white/15 border border-white/12 text-xs text-[#F7F0DE]/85 flex items-center gap-1.5 cursor-pointer shrink-0"
-                  >
-                    <Camera className="w-4 h-4 text-[#E8C56D]" />
-                    <span>Foto</span>
-                  </button>
+              <div className="space-y-2">
+                {step === 14 && gift.uva12PhotoDataUrl && (
+                  <div className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl bg-[#16142C]/90 border border-[#E8C56D]/30 animate-fade-up">
+                    <img
+                      src={gift.uva12PhotoDataUrl}
+                      alt="Vista previa foto campanada 12"
+                      className="w-11 h-11 rounded-lg object-cover border border-white/15 shrink-0"
+                    />
+                    <span className="text-[11px] text-[#F5D98E] flex-1 truncate">
+                      Foto extra lista para la campanada 12
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setGift((prev) => ({ ...prev, uva12PhotoDataUrl: undefined }))}
+                      className="text-rose-300 hover:text-rose-200 p-1 cursor-pointer"
+                      aria-label="Quitar foto extra"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 )}
+                {photoError && step === 14 && (
+                  <p className="text-xs text-rose-400">{photoError}</p>
+                )}
+                <div className="flex items-end gap-2">
+                  {(step === 7 || step === 14) && (
+                    <button
+                      type="button"
+                      disabled={photoLoading}
+                      onClick={() =>
+                        step === 14
+                          ? uva12FileInputRef.current?.click()
+                          : fileInputRef.current?.click()
+                      }
+                      title={step === 14 ? 'Adjuntar foto para la campanada 12' : 'Agregar o cambiar foto'}
+                      aria-label="Subir foto"
+                      className="h-11 px-3 rounded-xl bg-white/8 hover:bg-white/15 border border-white/12 text-xs text-[#F7F0DE]/85 flex items-center gap-1.5 cursor-pointer shrink-0 disabled:opacity-50"
+                    >
+                      {photoLoading ? (
+                        <Loader2 className="w-4 h-4 animate-spin text-[#E8C56D]" />
+                      ) : (
+                        <Camera className="w-4 h-4 text-[#E8C56D]" />
+                      )}
+                      <span>Foto</span>
+                    </button>
+                  )}
                 <textarea
                   rows={step === 0 || step === 1 ? 1 : 2}
                   value={inputValue}
@@ -1212,6 +1278,7 @@ export function CreatorChat({
                 >
                   <Send className="w-4 h-4" />
                 </button>
+                </div>
               </div>
             )}
           </div>
@@ -1389,6 +1456,39 @@ export function CreatorChat({
                   onChange={(e) => setInputValue(e.target.value)}
                   className="w-full rounded-xl bg-[#0B0D1D] border border-white/15 px-3.5 py-2.5 text-sm text-[#F7F0DE] outline-none resize-none"
                 />
+                {editingStep === 14 && (
+                  <div className="space-y-2.5 pt-1">
+                    {gift.uva12PhotoDataUrl && (
+                      <img
+                        src={gift.uva12PhotoDataUrl}
+                        alt="Foto campanada 12"
+                        className="w-full h-40 object-cover rounded-xl border border-white/15"
+                      />
+                    )}
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => uva12FileInputRef.current?.click()}
+                        className="flex-1 py-2 rounded-xl bg-white/8 hover:bg-white/14 border border-white/15 text-xs text-[#F7F0DE] flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        <Camera className="w-3.5 h-3.5 text-[#E8C56D]" />
+                        <span>{gift.uva12PhotoDataUrl ? 'Cambiar foto extra' : 'Adjuntar foto extra'}</span>
+                      </button>
+                      {gift.uva12PhotoDataUrl && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setGift((prev) => ({ ...prev, uva12PhotoDataUrl: undefined }))
+                          }
+                          className="px-3 py-2 rounded-xl border border-rose-400/40 text-rose-300 text-xs flex items-center gap-1 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>Quitar</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
                 <button
                   type="button"
                   onClick={saveEditModal}

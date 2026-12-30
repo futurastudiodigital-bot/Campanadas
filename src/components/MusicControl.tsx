@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Check, Music, Pause, Play, Volume2, VolumeX, X } from 'lucide-react';
 import type { BgMusicId } from '../types';
-import { BG_MUSIC_TRACKS } from '../lib/backgroundMusic';
+import { BG_MUSIC_TRACKS, bgMusic } from '../lib/backgroundMusic';
 import { extractSpotifyTrackId } from '../lib/storage';
 import { sound } from '../lib/audio';
 
@@ -209,9 +209,22 @@ export function MusicControl({
                     OK
                   </button>
                 </div>
+                {spotifyTrackId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      bgMusic.setSpotifyPanelOpen(true);
+                      setOpen(false);
+                    }}
+                    className="w-full py-2 rounded-xl bg-[#1ED760]/18 hover:bg-[#1ED760]/28 border border-[#1ED760]/50 text-[#1ED760] text-[11px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Play className="w-3 h-3 fill-[#1ED760]" />
+                    <span>Abrir reproductor de Spotify</span>
+                  </button>
+                )}
                 <p className="text-[10px] text-[#F7F0DE]/55 leading-snug">
                   {spotifyTrackId
-                    ? '✓ Reproductor de Spotify listo abajo (dale play y te acompaña en todo el recorrido).'
+                    ? 'Ábrelo para darle play y luego ocúltalo: seguirá sonando sin tapar la pantalla.'
                     : 'Abre tu canción en Spotify → Compartir → Copiar enlace.'}
                 </p>
               </div>

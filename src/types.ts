@@ -42,6 +42,7 @@ export interface GiftData {
   uva10Prediction: string;
   uva11Promise: string;
   uva12GrandWish: string;
+  uva12PhotoDataUrl?: string;
   // Lock & toast
   lock: LockConfig;
   toastText: string;
